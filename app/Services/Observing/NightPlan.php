@@ -124,7 +124,7 @@ final class NightPlan
 
     private static function require(bool $condition): void
     {
-        throw_unless($condition, new SolarApiException('The night-planning response could not be validated.'));
+        throw_unless($condition, SolarApiException::class, 'The night-planning response could not be validated.');
     }
 
     private static function number(mixed $value, float $min, float $max): void

@@ -245,23 +245,23 @@ class SolarApiClient
         $d = $this->cachedGet('/galaxy', [], $this->ttl['catalog']);
         throw_if(! is_array($d) || ($d['available'] ?? null) !== true
             || ! is_array($d['results'] ?? null) || ! array_is_list($d['results'])
-            || count($d['results']) > 10000, new SolarApiException('Galaxy map is not available yet.'));
+            || count($d['results']) > 10000, SolarApiException::class, 'Galaxy map is not available yet.');
         throw_if((isset($d['unmapped_hosts']) && (! is_int($d['unmapped_hosts']) || $d['unmapped_hosts'] < 0))
-            || (isset($d['truncated']) && ! is_bool($d['truncated'])), new SolarApiException('Invalid galaxy coverage metadata.'));
+            || (isset($d['truncated']) && ! is_bool($d['truncated'])), SolarApiException::class, 'Invalid galaxy coverage metadata.');
         $ids = [];
         foreach ($d['results'] as $host) {
             throw_if(! is_array($host) || ! is_string($host['id'] ?? null) || trim($host['id']) === ''
                 || ! is_string($host['name'] ?? null) || trim($host['name']) === ''
-                || isset($ids[$host['id']]) || ! is_int($host['planet_count'] ?? null) || $host['planet_count'] < 0, new SolarApiException('Invalid galaxy host identity.'));
+                || isset($ids[$host['id']]) || ! is_int($host['planet_count'] ?? null) || $host['planet_count'] < 0, SolarApiException::class, 'Invalid galaxy host identity.');
             $ids[$host['id']] = true;
             foreach (['distance_pc', 'x_pc', 'y_pc', 'z_pc', 'galactocentric_x_pc', 'galactocentric_y_pc', 'galactocentric_z_pc'] as $field) {
                 $value = $host[$field] ?? null;
                 throw_if((! is_float($value) && ! is_int($value)) || ! is_finite((float) $value)
-                    || ($field === 'distance_pc' && $value <= 0), new SolarApiException('Invalid galaxy host measurement.'));
+                    || ($field === 'distance_pc' && $value <= 0), SolarApiException::class, 'Invalid galaxy host measurement.');
             }
             foreach (['distance_error_plus_pc', 'distance_error_minus_pc'] as $field) {
                 $value = $host[$field] ?? null;
-                throw_if($value !== null && ((! is_float($value) && ! is_int($value)) || ! is_finite((float) $value)), new SolarApiException('Invalid galaxy distance uncertainty.'));
+                throw_if($value !== null && ((! is_float($value) && ! is_int($value)) || ! is_finite((float) $value)), SolarApiException::class, 'Invalid galaxy distance uncertainty.');
             }
         }
 
