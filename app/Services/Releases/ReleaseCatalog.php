@@ -24,17 +24,11 @@ final class ReleaseCatalog
     /** @return array{title:string,summary:string,sections:array<string,list<string>>} */
     public function notes(string $version): array
     {
-        if (! self::validVersion($version) || $version === '0.0.0') {
-            throw new RuntimeException('Choose a valid community release version.');
-        }
+        throw_if(! self::validVersion($version) || $version === '0.0.0', new RuntimeException('Choose a valid community release version.'));
         $path = config('releases.notes_path').'/'.$version.'.json';
-        if (! is_file($path) || filesize($path) > 32768) {
-            throw new RuntimeException('Reviewed community notes are missing or too large.');
-        }
+        throw_if(! is_file($path) || filesize($path) > 32768, new RuntimeException('Reviewed community notes are missing or too large.'));
         $data = json_decode(file_get_contents($path) ?: '', true, flags: JSON_THROW_ON_ERROR);
-        if (! is_array($data) || array_diff(array_keys($data), ['title', 'summary', 'sections']) !== []) {
-            throw new RuntimeException('Release notes must contain only title, summary and sections.');
-        }
+        throw_if(! is_array($data) || array_diff(array_keys($data), ['title', 'summary', 'sections']) !== [], new RuntimeException('Release notes must contain only title, summary and sections.'));
         $notes = Validator::make($data, [
             'title' => ['required', 'string', 'max:120'],
             'summary' => ['required', 'string', 'max:500'],
@@ -45,9 +39,7 @@ final class ReleaseCatalog
         $this->plainText($notes['title']);
         $this->plainText($notes['summary']);
         foreach ($notes['sections'] as $heading => $items) {
-            if (! is_string($heading) || preg_match('/^-?[0-9]+$/D', $heading) || mb_strlen($heading) > 80) {
-                throw new RuntimeException('Section headings must be short text.');
-            }
+            throw_if(! is_string($heading) || preg_match('/^-?[0-9]+$/D', $heading) || mb_strlen($heading) > 80, new RuntimeException('Section headings must be short text.'));
             $this->plainText($heading);
             foreach ($items as $item) {
                 $this->plainText($item);
@@ -59,9 +51,7 @@ final class ReleaseCatalog
 
     private function plainText(string $text): void
     {
-        if (trim($text) === '' || preg_match('/[<>\x00-\x1f\x7f]/u', $text)) {
-            throw new RuntimeException('Release notes must be plain, single-line text.');
-        }
+        throw_if(trim($text) === '' || preg_match('/[<>\x00-\x1f\x7f]/u', $text), new RuntimeException('Release notes must be plain, single-line text.'));
     }
 
     /** @return Collection<int, CommunityRelease> */
