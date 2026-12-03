@@ -67,9 +67,7 @@ final class Show extends Component
             $object = null;
         }
 
-        if (! $object instanceof ObjectDetail) {
-            abort(404);
-        }
+        abort_unless($object instanceof ObjectDetail, 404);
 
         $summary = $this->summary($object);
         $this->applySeo($object, $summary);

@@ -41,9 +41,7 @@ Http::fake(function () use ($mode, $directory, $key) {
     // ShouldBeUniqueUntilProcessing would incorrectly allow this second job.
     RefreshSolarCache::dispatch('/stats', [], $key, 60);
     file_put_contents($directory.'/during-worker-count', (string) DB::connection('refresh_performance')->table('jobs')->count());
-    if ($mode === 'fail') {
-        throw new ConnectionException('Synthetic offline failure');
-    }
+    throw_if($mode === 'fail', new ConnectionException('Synthetic offline failure'));
 
     return Http::response(['total_objects' => 84]);
 });

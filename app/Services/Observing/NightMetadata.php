@@ -24,9 +24,7 @@ final class NightMetadata
 
     public static function require(bool $condition): void
     {
-        if (! $condition) {
-            throw new SolarApiException('The night-planning provenance could not be validated.');
-        }
+        throw_unless($condition, new SolarApiException('The night-planning provenance could not be validated.'));
     }
 
     public static function text(mixed $value, int $max = 2000): string
