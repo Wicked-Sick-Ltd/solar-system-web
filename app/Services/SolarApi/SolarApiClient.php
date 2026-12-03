@@ -103,24 +103,24 @@ class SolarApiClient
     private function validatedMeteorRows(array $rows): array
     {
         foreach ($rows as $row) {
-            throw_unless(is_array($row), new SolarApiException('Malformed meteor shower parameter set.'));
+            throw_unless(is_array($row), SolarApiException::class, 'Malformed meteor shower parameter set.');
             foreach (['iau_no', 'ad_no'] as $field) {
-                throw_if(! is_int($row[$field] ?? null) || $row[$field] < 0, new SolarApiException('Malformed meteor shower identifier.'));
+                throw_if(! is_int($row[$field] ?? null) || $row[$field] < 0, SolarApiException::class, 'Malformed meteor shower identifier.');
             }
             foreach (['code', 'name'] as $field) {
-                throw_if(! is_string($row[$field] ?? null) || trim($row[$field]) === '', new SolarApiException('Malformed meteor shower name or code.'));
+                throw_if(! is_string($row[$field] ?? null) || trim($row[$field]) === '', SolarApiException::class, 'Malformed meteor shower name or code.');
             }
             foreach (['status_label', 'activity', 'parent_body', 'parent_object_id', 'shower_group',
                 'technique', 'reference', 'submitted_on', 'source'] as $field) {
-                throw_if(isset($row[$field]) && ! is_string($row[$field]), new SolarApiException('Malformed meteor shower text field.'));
+                throw_if(isset($row[$field]) && ! is_string($row[$field]), SolarApiException::class, 'Malformed meteor shower text field.');
             }
             foreach (['status_code', 'n_members'] as $field) {
-                throw_if(isset($row[$field]) && ! is_int($row[$field]), new SolarApiException('Malformed meteor shower integer field.'));
+                throw_if(isset($row[$field]) && ! is_int($row[$field]), SolarApiException::class, 'Malformed meteor shower integer field.');
             }
             foreach (['solar_longitude_deg', 'ra_deg', 'dec_deg', 'dra_deg_per_day', 'ddec_deg_per_day',
                 'vg_km_s', 'a_au', 'q_au', 'e', 'peri_deg', 'node_deg', 'incl_deg'] as $field) {
                 $value = $row[$field] ?? null;
-                throw_if($value !== null && ((! is_int($value) && ! is_float($value)) || ! is_finite($value)), new SolarApiException('Malformed meteor shower measurement.'));
+                throw_if($value !== null && ((! is_int($value) && ! is_float($value)) || ! is_finite($value)), SolarApiException::class, 'Malformed meteor shower measurement.');
             }
         }
 
@@ -178,17 +178,17 @@ class SolarApiClient
         throw_if(! is_array($rows) || ! array_is_list($rows), new SolarApiException('Exoplanet catalogue returned an invalid result envelope.'));
 
         foreach ($rows as $row) {
-            throw_unless(is_array($row), new SolarApiException('Exoplanet catalogue returned an invalid record.'));
+            throw_unless(is_array($row), SolarApiException::class, 'Exoplanet catalogue returned an invalid record.');
             foreach (['id', 'name', 'host_id'] as $field) {
-                throw_if(! isset($row[$field]) || ! is_string($row[$field]) || trim($row[$field]) === '', new SolarApiException('Exoplanet catalogue returned an invalid identity.'));
+                throw_if(! isset($row[$field]) || ! is_string($row[$field]) || trim($row[$field]) === '', SolarApiException::class, 'Exoplanet catalogue returned an invalid identity.');
             }
             // Optional scientific values may be absent or null in older data.
             // Validate text before DTO casting so malformed values cannot turn
             // one catalogue failure into a page-level PHP error.
             foreach (['host_name', 'discovery_method', 'mass_provenance', 'retrieved_at'] as $field) {
-                throw_if(isset($row[$field]) && ! is_string($row[$field]), new SolarApiException('Exoplanet catalogue returned invalid text metadata.'));
+                throw_if(isset($row[$field]) && ! is_string($row[$field]), SolarApiException::class, 'Exoplanet catalogue returned invalid text metadata.');
             }
-            throw_if(isset($row['source_data']) && ! is_array($row['source_data']), new SolarApiException('Exoplanet catalogue returned invalid measurements.'));
+            throw_if(isset($row['source_data']) && ! is_array($row['source_data']), SolarApiException::class, 'Exoplanet catalogue returned invalid measurements.');
         }
 
         $snapshot = array_key_exists('catalogue_snapshot', $data)
