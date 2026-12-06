@@ -22,6 +22,7 @@ use App\Http\Controllers\ReleaseHealthController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StarterCatalogueController;
+use App\Http\Controllers\StatsUsersController;
 use App\Http\Controllers\SystemsDirectoryController;
 use App\Http\Controllers\TodayRedirectController;
 use App\Http\Controllers\VisibilityAlertController;
@@ -55,6 +56,7 @@ use App\Livewire\PrivacyPage;
 use App\Livewire\SearchPage;
 use App\Livewire\SettingsPage;
 use App\Livewire\Today;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', Home::class)->name('home');
@@ -155,6 +157,12 @@ Route::get('/api', ApiPage::class)->name('api');
 Route::get('/fair-use', FairUsePage::class)->name('fair-use');
 Route::get('/api-access', [ApiAccessController::class, 'create'])->name('api-access');
 Route::post('/api-access', [ApiAccessController::class, 'store'])->middleware('throttle:5,60,api-access')->name('api-access.store');
+// KPI Bot: registered-account counts. Bearer STATS_API_TOKEN, JSON, never cached publicly.
+// Every method reaches the controller (GET only is served; the rest get 405 + no-store),
+// so HEAD/OPTIONS are not auto-answered and POST is not stopped by CSRF first.
+Route::any('/api/stats/users', StatsUsersController::class)
+    ->withoutMiddleware(ValidateCsrfToken::class)
+    ->name('api.stats.users');
 // Catalogue paths are not pages on this host. GET follows them to the API.
 Route::get('/api/v1/{path}', CataloguePathRedirect::class)
     ->where('path', '.*')
