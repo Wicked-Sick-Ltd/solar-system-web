@@ -30,6 +30,7 @@ sessions. On an existing installation, inspect configuration before editing it.
 | `APP_ENV`, `APP_DEBUG` | `production`, `false` |
 | `APP_URL` | Canonical origin (`https://publicuniverse.net`); mail links and SEO use it on every serving hostname |
 | `DB_CONNECTION`, `DB_DATABASE` | Existing account database; absolute path for SQLite |
+| `STATS_API_TOKEN` | Bearer token for KPI Bot's `GET /api/stats/users` (registered-account counts). Unset returns 503 `not_configured`. Value lives in 1Password (`STATS_API_TOKEN_PUBLICUNIVERSE`); run `php artisan config:cache` after setting it. |
 | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` | If using a database server |
 | `API_BASE_URL` | Catalogue REST root **used for fetching**. On php01 the API is on loopback: `http://127.0.0.1:8003/api/v1`. Only use the public hostname from a box that cannot reach the API directly. |
 | `API_PUBLIC_URL` | Catalogue REST root **shown to visitors** (the `/api` page, docs/MCP links, `/api/v1/*` redirects): `https://api.publicuniverse.net/api/v1`. The Forge site on php01 also answers `api.sol.wickedsick.com`; that alias keeps serving in parallel. There are no API or MCP redirects (Craig, 11 November 2026). Defaults to `API_BASE_URL`; set it whenever that is internal. |
