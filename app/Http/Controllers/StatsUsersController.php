@@ -24,6 +24,11 @@ final class StatsUsersController
 
     public function __invoke(Request $request): JsonResponse
     {
+        if ($request->getMethod() !== 'GET') {
+            return $this->respond(['error' => 'method_not_allowed'], 405)
+                ->header('Allow', 'GET');
+        }
+
         $expected = config('services.stats_api.token');
         if (! is_string($expected) || trim($expected) === '') {
             return $this->respond(['error' => 'not_configured'], 503);

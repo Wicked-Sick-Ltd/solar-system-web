@@ -40,9 +40,22 @@ it('returns 401 for a wrong bearer token', function () {
         ->assertExactJson(['error' => 'unauthorized']);
 });
 
-it('rejects non-GET requests', function () {
-    $this->withToken(STATS_TEST_TOKEN)->postJson('/api/stats/users')->assertStatus(405);
-});
+it('rejects non-GET requests with 405, Allow: GET and no-store', function (string $method, bool $withToken) {
+    $request = $withToken ? $this->withToken(STATS_TEST_TOKEN) : $this;
+
+    $response = $request->call($method, '/api/stats/users');
+
+    $response->assertStatus(405)->assertHeader('Allow', 'GET');
+    expect((string) $response->headers->get('Cache-Control'))->toContain('no-store');
+})->with([
+    'HEAD anonymous' => ['HEAD', false],
+    'HEAD with token' => ['HEAD', true],
+    'OPTIONS anonymous' => ['OPTIONS', false],
+    'POST anonymous' => ['POST', false],
+    'POST with token' => ['POST', true],
+    'PUT anonymous' => ['PUT', false],
+    'DELETE anonymous' => ['DELETE', false],
+]);
 
 it('counts registered accounts and those created in the last 24 hours', function () {
     Carbon::setTestNow(Carbon::parse('2026-12-06 12:00:00', 'UTC'));
