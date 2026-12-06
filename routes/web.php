@@ -22,6 +22,7 @@ use App\Http\Controllers\ReleaseHealthController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StarterCatalogueController;
+use App\Http\Controllers\StatsUsersController;
 use App\Http\Controllers\SystemsDirectoryController;
 use App\Http\Controllers\TodayRedirectController;
 use App\Http\Controllers\VisibilityAlertController;
@@ -155,6 +156,8 @@ Route::get('/api', ApiPage::class)->name('api');
 Route::get('/fair-use', FairUsePage::class)->name('fair-use');
 Route::get('/api-access', [ApiAccessController::class, 'create'])->name('api-access');
 Route::post('/api-access', [ApiAccessController::class, 'store'])->middleware('throttle:5,60,api-access')->name('api-access.store');
+// KPI Bot: registered-account counts. Bearer STATS_API_TOKEN, JSON, never cached publicly.
+Route::get('/api/stats/users', StatsUsersController::class)->name('api.stats.users');
 // Catalogue paths are not pages on this host. GET follows them to the API.
 Route::get('/api/v1/{path}', CataloguePathRedirect::class)
     ->where('path', '.*')
