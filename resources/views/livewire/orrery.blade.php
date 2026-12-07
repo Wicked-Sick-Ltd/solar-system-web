@@ -42,17 +42,17 @@
         <div class="surface overflow-hidden p-2 sm:p-4" wire:loading.class="opacity-60">
             <svg viewBox="0 0 600 600" class="mx-auto h-auto w-full" style="max-width: 640px;"
                  role="group" aria-label="{{ __('Solar system positions for :date', ['date' => $prettyDate]) }}">
-                {{-- Orbit rings --}}
+                
                 @foreach ($bodies as $body)
                     <circle cx="300" cy="300" r="{{ $body['r'] }}" fill="none"
                             stroke="var(--border)" stroke-width="1" opacity="0.5" />
                 @endforeach
 
-                {{-- The Sun --}}
+                
                 <circle cx="300" cy="300" r="9" fill="var(--accent)" />
                 <circle cx="300" cy="300" r="16" fill="none" stroke="var(--accent)" stroke-width="0.75" opacity="0.35" />
 
-                {{-- Bodies --}}
+                
                 @foreach ($bodies as $body)
                     <a href="{{ route('objects.show', $body['slug']) }}" wire:key="orrery-{{ $body['slug'] }}">
                         <circle cx="{{ $body['cx'] }}" cy="{{ $body['cy'] }}" r="6"

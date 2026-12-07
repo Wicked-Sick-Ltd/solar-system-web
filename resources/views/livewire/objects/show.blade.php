@@ -62,12 +62,12 @@
 
         <p class="mt-6 text-base leading-relaxed" style="color: var(--text); max-width: var(--container-prose);">{{ $object->notes ?: $summary }}</p>
 
-        {{-- Pluto only: the pub-quiz dedication, with the distance in AU --}}
+        
         @if (PlutoDistance::appliesTo($object))
             <x-proto-callout :distance="PlutoDistance::for($object, $position)" />
         @endif
 
-        {{-- Where is it now --}}
+        
         @if ($position)
             @php
                 $isEarthPage = ($plotBody?->id ?? null) === 'planet-earth';
@@ -115,7 +115,7 @@
             </section>
         @endif
 
-        {{-- In the sky --}}
+        
         @if ($sky)
             <section class="mt-10" aria-labelledby="sky-heading">
                 <h2 id="sky-heading" class="mb-3 text-sm font-semibold uppercase tracking-[0.16em]" style="color: var(--accent);">{{ __('In the sky') }}</h2>
@@ -171,7 +171,7 @@
             </section>
         @endif
 
-        {{-- Property cards --}}
+        
         <div class="mt-10 grid gap-6 lg:grid-cols-2">
             @if ($hasOrbital)
                 <section class="surface p-6" aria-labelledby="orbital-heading">
@@ -286,7 +286,7 @@
             @endif
         </div>
 
-        {{-- Close approaches --}}
+        
         @if (count($object->closeApproaches))
             @include('livewire.objects.partials.close-approaches', [
                 'closeApproaches' => $object->closeApproaches,
@@ -299,7 +299,7 @@
             @include('livewire.objects.partials.atmosphere', ['atmosphere' => $object->atmosphere])
         @endif
 
-        {{-- Rings --}}
+        
         @if (count($rings))
             <section class="mt-10" aria-labelledby="rings-heading">
                 <h2 id="rings-heading" class="mb-3 font-serif text-2xl font-medium">{{ __('Ring system') }}</h2>
@@ -328,7 +328,7 @@
             </section>
         @endif
 
-        {{-- Moons (sortable) --}}
+        
         @if (count($moons))
             @include('livewire.objects.partials.moons', [
                 'moons' => $moons,
@@ -337,7 +337,7 @@
             ])
         @endif
 
-        {{-- Sources --}}
+        
         @if (count($object->sources))
             <section class="mt-10" aria-labelledby="sources-heading">
                 <h2 id="sources-heading" class="mb-3 text-sm font-semibold uppercase tracking-[0.16em]" style="color: var(--accent);">{{ __('Sources') }}</h2>
