@@ -15,6 +15,8 @@ use Throwable;
  *
  * Authorization: Bearer <STATS_API_TOKEN> (services.stats_api.token). Read-only,
  * JSON only, cached for 15 minutes; as_of is the cache fill time (UTC).
+ * Not a browser endpoint: cross-origin callers get no CORS allow headers,
+ * and any method other than GET is 405.
  */
 final class StatsUsersController
 {
