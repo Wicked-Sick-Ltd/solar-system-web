@@ -53,10 +53,10 @@ final class ChangelogNotes
     public function write(string $path, array $document): void
     {
         $directory = dirname($path);
-        throw_if(! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory), new RuntimeException('Could not create the release notes directory.'));
+        throw_if(! is_dir($directory) && ! mkdir($directory, 0775, true) && ! is_dir($directory), RuntimeException::class, 'Could not create the release notes directory.');
 
         $json = json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        throw_if(file_put_contents($path, $json."\n") === false, new RuntimeException('Could not write release notes.'));
+        throw_if(file_put_contents($path, $json."\n") === false, RuntimeException::class, 'Could not write release notes.');
     }
 
     /**
@@ -158,7 +158,7 @@ final class ChangelogNotes
 
     public function repository(string $repository): string
     {
-        throw_if(preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/', $repository) !== 1 || str_contains($repository, '..'), new RuntimeException('The repository must be an owner/name.'));
+        throw_if(preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/', $repository) !== 1 || str_contains($repository, '..'), RuntimeException::class, 'The repository must be an owner/name.');
 
         return $repository;
     }

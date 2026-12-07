@@ -185,12 +185,12 @@ final class KeyStage
                 continue;
             }
 
-            throw_unless(isset(self::STAGES[$code]), new InvalidArgumentException("Unknown Key Stage [{$code}]."));
+            throw_unless(isset(self::STAGES[$code]), InvalidArgumentException::class, "Unknown Key Stage [{$code}].");
 
             $unique[$code] = true;
         }
 
-        throw_if($unique === [], new InvalidArgumentException('Choose at least one Key Stage.'));
+        throw_if($unique === [], InvalidArgumentException::class, 'Choose at least one Key Stage.');
 
         $ordered = [];
 

@@ -16,13 +16,13 @@ final readonly class CatalogueSnapshot
     {
         $keys = ['schema_version', 'association', 'status', 'reason', 'catalogue_id', 'build_identifier', 'hash_policy'];
         throw_if(! is_array($data) || count($data) !== count($keys) || array_diff($keys, array_keys($data)) !== []
-            || $data['schema_version'] !== 1 || $data['association'] !== 'same-read-transaction', new SolarApiException('Malformed page catalogue association.'));
+            || $data['schema_version'] !== 1 || $data['association'] !== 'same-read-transaction', SolarApiException::class, 'Malformed page catalogue association.');
         if ($data['status'] === 'known') {
             throw_if($data['reason'] !== null || ! CatalogueIdentity::isId($data['catalogue_id'])
-                || ! CatalogueIdentity::isId($data['build_identifier']) || $data['hash_policy'] !== 'catalogue-logical-v1', new SolarApiException('Malformed known page catalogue identity.'));
+                || ! CatalogueIdentity::isId($data['build_identifier']) || $data['hash_policy'] !== 'catalogue-logical-v1', SolarApiException::class, 'Malformed known page catalogue identity.');
         } elseif ($data['status'] === 'unknown') {
             throw_if($data['catalogue_id'] !== null || $data['build_identifier'] !== null || $data['hash_policy'] !== null
-                || ! in_array($data['reason'], ['not_recorded', 'not_finalized_or_changed', 'invalid_metadata', 'unsupported_metadata', 'schema_changed'], true), new SolarApiException('Malformed unknown page catalogue identity.'));
+                || ! in_array($data['reason'], ['not_recorded', 'not_finalized_or_changed', 'invalid_metadata', 'unsupported_metadata', 'schema_changed'], true), SolarApiException::class, 'Malformed unknown page catalogue identity.');
         } else {
             throw new SolarApiException('Invalid page catalogue identity status.');
         }

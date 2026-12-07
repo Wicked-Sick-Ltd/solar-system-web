@@ -29,7 +29,7 @@ final class SyncPayload
     public function envelope(mixed $value, bool $upload): array
     {
         $row = $this->shape($value, $upload ? ['expectedRevision', 'payload'] : ['expectedRevision']);
-        throw_if(! is_int($row['expectedRevision']) || $row['expectedRevision'] < 0 || $row['expectedRevision'] > self::MAX_REVISION, new InvalidSyncPayload);
+        throw_if(! is_int($row['expectedRevision']) || $row['expectedRevision'] < 0 || $row['expectedRevision'] > self::MAX_REVISION, InvalidSyncPayload::class);
         if ($upload) {
             $row['payload'] = $this->validate($row['payload']);
         }
@@ -42,12 +42,12 @@ final class SyncPayload
     {
         $row = $this->shape($value, ['schemaVersion', 'equipment', 'sites', 'activeSiteId']);
         $version = $row['schemaVersion'];
-        throw_if($version !== 2 && ! ($allowLegacy && $version === 1), new InvalidSyncPayload);
+        throw_if($version !== 2 && ! ($allowLegacy && $version === 1), InvalidSyncPayload::class);
         $equipment = array_map(fn (mixed $entry): array => $this->equipment($entry, $version), $this->list($row['equipment'], 100));
         $sites = array_map(fn (mixed $entry): array => $this->site($entry, $version), $this->list($row['sites'], 100));
         $active = $row['activeSiteId'] === null ? null : $this->uuid($row['activeSiteId']);
         $ids = array_column([...$equipment, ...$sites], 'id');
-        throw_if(count(array_unique($ids)) !== count($ids) || ($active !== null && ! in_array($active, array_column($sites, 'id'), true)), new InvalidSyncPayload);
+        throw_if(count(array_unique($ids)) !== count($ids) || ($active !== null && ! in_array($active, array_column($sites, 'id'), true)), InvalidSyncPayload::class);
         $out = ['schemaVersion' => 2, 'equipment' => $equipment, 'sites' => $sites, 'activeSiteId' => $active];
         if ($version === 1) {
             $legacy = $out;
@@ -69,7 +69,7 @@ final class SyncPayload
         $fields = ['telescope' => ['apertureMm', 'focalLengthMm'], 'binocular' => ['apertureMm', 'magnification'],
             'eyepiece' => ['focalLengthMm', 'apparentFovDeg', 'fieldStopMm'], 'barlow' => ['factor'], 'reducer' => ['factor'],
             'camera' => ['sensorWidthMm', 'sensorHeightMm', 'pixelSizeUm']];
-        throw_if(! $value instanceof stdClass || ! is_string($value->kind ?? null) || ! isset($fields[$value->kind]) || ($version === 1 && $value->kind === 'camera'), new InvalidSyncPayload);
+        throw_if(! $value instanceof stdClass || ! is_string($value->kind ?? null) || ! isset($fields[$value->kind]) || ($version === 1 && $value->kind === 'camera'), InvalidSyncPayload::class);
         $row = $this->shape($value, ['id', 'name', 'kind', ...$fields[$value->kind]]);
         $out = ['id' => $this->uuid($row['id']), 'name' => $this->name($row['name']), 'kind' => $row['kind']];
         $limits = ['apertureMm' => [1, 10000, false], 'focalLengthMm' => [0.1, 100000, false],
@@ -79,7 +79,7 @@ final class SyncPayload
         foreach ($fields[$row['kind']] as $field) {
             $out[$field] = $this->number($row[$field], ...$limits[$field]);
         }
-        throw_if($row['kind'] === 'camera' && $out['pixelSizeUm'] !== null && min($out['sensorWidthMm'], $out['sensorHeightMm']) < $out['pixelSizeUm'] / 1000, new InvalidSyncPayload);
+        throw_if($row['kind'] === 'camera' && $out['pixelSizeUm'] !== null && min($out['sensorWidthMm'], $out['sensorHeightMm']) < $out['pixelSizeUm'] / 1000, InvalidSyncPayload::class);
 
         return $out;
     }
@@ -88,7 +88,7 @@ final class SyncPayload
     private function site(mixed $value, int $version): array
     {
         $row = $this->shape($value, ['id', 'name', 'latitude', 'longitude', 'timezone', 'minAltitudeDeg', ...($version === 2 ? ['horizonMask'] : [])]);
-        throw_if(! is_string($row['timezone']) || ! preg_match('~^[A-Za-z_]+(?:/[A-Za-z0-9_+\-]+)*$~D', $row['timezone']), new InvalidSyncPayload);
+        throw_if(! is_string($row['timezone']) || ! preg_match('~^[A-Za-z_]+(?:/[A-Za-z0-9_+\-]+)*$~D', $row['timezone']), InvalidSyncPayload::class);
         $mask = null;
         if ($version === 2 && $row['horizonMask'] !== null) {
             $mask = [];
@@ -98,7 +98,7 @@ final class SyncPayload
                 $mask[] = ['azimuthDeg' => $azimuth == 360 ? 0 : $azimuth, 'minAltitudeDeg' => $this->number($point['minAltitudeDeg'], -90, 90)];
             }
             usort($mask, fn (array $a, array $b): int => $a['azimuthDeg'] <=> $b['azimuthDeg']);
-            throw_if(count($mask) < 2 || count(array_unique(array_column($mask, 'azimuthDeg'), SORT_REGULAR)) !== count($mask), new InvalidSyncPayload);
+            throw_if(count($mask) < 2 || count(array_unique(array_column($mask, 'azimuthDeg'), SORT_REGULAR)) !== count($mask), InvalidSyncPayload::class);
         }
 
         return ['id' => $this->uuid($row['id']), 'name' => $this->name($row['name']),
@@ -112,7 +112,7 @@ final class SyncPayload
     private function journal(mixed $value): array
     {
         $row = $this->shape($value, ['schemaVersion', 'lists', 'observations']);
-        throw_if($row['schemaVersion'] !== 1, new InvalidSyncPayload);
+        throw_if($row['schemaVersion'] !== 1, InvalidSyncPayload::class);
         $ids = [];
         $itemCount = 0;
         $lists = [];
@@ -129,25 +129,25 @@ final class SyncPayload
                 $itemCount++;
                 $target = $this->target($item['target']);
                 $targetKey = $target['catalogue'].':'.$target['id'];
-                throw_if(isset($targets[$targetKey]), new InvalidSyncPayload);
+                throw_if(isset($targets[$targetKey]), InvalidSyncPayload::class);
                 $targets[$targetKey] = true;
                 $items[] = ['id' => $itemId, 'target' => $target, 'status' => $this->choice($item['status'], ['planned', 'observed', 'skipped'])];
             }
             $lists[] = ['id' => $id, 'name' => $this->text($list['name'], 100), 'items' => $items];
         }
-        throw_if($itemCount > 2000, new InvalidSyncPayload);
+        throw_if($itemCount > 2000, InvalidSyncPayload::class);
         $observations = [];
         foreach ($this->list($row['observations'], 1000) as $observation) {
             $o = $this->shape($observation, ['id', 'target', 'observedAtUtc', 'timezone', 'outcome', 'notes', 'equipmentAndSite']);
             $id = $this->uuid($o['id']);
             $ids[] = $id;
             $snapshot = $o['equipmentAndSite'] === null ? null : $this->workspace($o['equipmentAndSite'], true);
-            throw_if($snapshot !== null && count($snapshot['sites']) > 1, new InvalidSyncPayload);
+            throw_if($snapshot !== null && count($snapshot['sites']) > 1, InvalidSyncPayload::class);
             $observations[] = ['id' => $id, 'target' => $this->target($o['target']), 'observedAtUtc' => $this->instant($o['observedAtUtc']),
                 'timezone' => $this->timezone($o['timezone']), 'outcome' => $this->choice($o['outcome'], ['seen', 'not_seen', 'uncertain']),
                 'notes' => $this->text($o['notes'], 4000, true), 'equipmentAndSite' => $snapshot];
         }
-        throw_if(count(array_unique($ids)) !== count($ids), new InvalidSyncPayload);
+        throw_if(count(array_unique($ids)) !== count($ids), InvalidSyncPayload::class);
         $out = ['schemaVersion' => 1, 'lists' => $lists, 'observations' => $observations];
         $this->bound($out, self::JOURNAL_BYTES);
 
@@ -158,7 +158,7 @@ final class SyncPayload
     private function target(mixed $value): array
     {
         $row = $this->shape($value, ['catalogue', 'id', 'label']);
-        throw_if(! is_string($row['id']) || ! preg_match('/^[A-Za-z0-9][A-Za-z0-9:_.+\-]{0,159}$/D', $row['id']), new InvalidSyncPayload);
+        throw_if(! is_string($row['id']) || ! preg_match('/^[A-Za-z0-9][A-Za-z0-9:_.+\-]{0,159}$/D', $row['id']), InvalidSyncPayload::class);
 
         return ['catalogue' => $this->choice($row['catalogue'], ['solar', 'starter', 'exoplanet']), 'id' => $row['id'], 'label' => $this->text($row['label'], 200)];
     }
@@ -169,9 +169,9 @@ final class SyncPayload
      */
     private function shape(mixed $value, array $keys): array
     {
-        throw_unless($value instanceof stdClass, new InvalidSyncPayload);
+        throw_unless($value instanceof stdClass, InvalidSyncPayload::class);
         $row = get_object_vars($value);
-        throw_if(array_diff(array_keys($row), $keys) !== [] || array_diff($keys, array_keys($row)) !== [], new InvalidSyncPayload);
+        throw_if(array_diff(array_keys($row), $keys) !== [] || array_diff($keys, array_keys($row)) !== [], InvalidSyncPayload::class);
 
         return $row;
     }
@@ -179,14 +179,14 @@ final class SyncPayload
     /** @return list<mixed> */
     private function list(mixed $value, int $max): array
     {
-        throw_if(! is_array($value) || ! array_is_list($value) || count($value) > $max, new InvalidSyncPayload);
+        throw_if(! is_array($value) || ! array_is_list($value) || count($value) > $max, InvalidSyncPayload::class);
 
         return $value;
     }
 
     private function uuid(mixed $value): string
     {
-        throw_if(! is_string($value) || ! preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $value), new InvalidSyncPayload);
+        throw_if(! is_string($value) || ! preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $value), InvalidSyncPayload::class);
 
         return strtolower($value);
     }
@@ -196,14 +196,14 @@ final class SyncPayload
         if ($nullable && $value === null) {
             return null;
         }
-        throw_if((! is_int($value) && ! is_float($value)) || ! is_finite($value) || $value < $min || $value > $max, new InvalidSyncPayload);
+        throw_if((! is_int($value) && ! is_float($value)) || ! is_finite($value) || $value < $min || $value > $max, InvalidSyncPayload::class);
 
         return $value;
     }
 
     private function name(mixed $value): string
     {
-        throw_if(! is_string($value) || preg_match('/[\x00-\x1f\x7f]/', $value), new InvalidSyncPayload);
+        throw_if(! is_string($value) || preg_match('/[\x00-\x1f\x7f]/', $value), InvalidSyncPayload::class);
 
         return $this->text($this->trim($value), 100);
     }
@@ -211,7 +211,7 @@ final class SyncPayload
     private function text(mixed $value, int $max, bool $empty = false): string
     {
         throw_if(! is_string($value) || strlen(mb_convert_encoding($value, 'UTF-16LE', 'UTF-8')) / 2 > $max
-            || (! $empty && $this->trim($value) === '') || preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', $value), new InvalidSyncPayload);
+            || (! $empty && $this->trim($value) === '') || preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', $value), InvalidSyncPayload::class);
 
         return $this->trim($value);
     }
@@ -225,23 +225,23 @@ final class SyncPayload
     /** @param list<string> $choices */
     private function choice(mixed $value, array $choices): string
     {
-        throw_if(! is_string($value) || ! in_array($value, $choices, true), new InvalidSyncPayload);
+        throw_if(! is_string($value) || ! in_array($value, $choices, true), InvalidSyncPayload::class);
 
         return $value;
     }
 
     private function timezone(mixed $value): string
     {
-        throw_if(! is_string($value) || strlen($value) > 100 || ! preg_match('~^[A-Za-z_]+(?:/[A-Za-z0-9_+\-]+)*$~D', $value), new InvalidSyncPayload);
+        throw_if(! is_string($value) || strlen($value) > 100 || ! preg_match('~^[A-Za-z_]+(?:/[A-Za-z0-9_+\-]+)*$~D', $value), InvalidSyncPayload::class);
 
         return IanaTimezone::canonical($value, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC));
     }
 
     private function instant(mixed $value): string
     {
-        throw_if(! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D', $value), new InvalidSyncPayload);
+        throw_if(! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D', $value), InvalidSyncPayload::class);
         $parsed = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z', $value, new DateTimeZone('UTC'));
-        throw_if($parsed === false || $parsed->format('Y-m-d\TH:i:s\Z') !== $value, new InvalidSyncPayload);
+        throw_if($parsed === false || $parsed->format('Y-m-d\TH:i:s\Z') !== $value, InvalidSyncPayload::class);
 
         return $value;
     }
@@ -249,6 +249,6 @@ final class SyncPayload
     /** @param array<string,mixed> $value */
     private function bound(array $value, int $max): void
     {
-        throw_if(strlen(json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS)) > $max, new InvalidSyncPayload);
+        throw_if(strlen(json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS)) > $max, InvalidSyncPayload::class);
     }
 }

@@ -17,13 +17,13 @@ final class BoundedResponseStream extends Stream
     public function __construct()
     {
         $resource = fopen('php://temp', 'w+');
-        throw_if($resource === false, new SolarApiException('Night planning response storage is unavailable.'));
+        throw_if($resource === false, SolarApiException::class, 'Night planning response storage is unavailable.');
         parent::__construct($resource);
     }
 
     public function write(string $string): int
     {
-        throw_if(strlen($string) > self::MAX_BYTES - $this->written, new SolarApiException('Night planning response exceeded its size limit.'));
+        throw_if(strlen($string) > self::MAX_BYTES - $this->written, SolarApiException::class, 'Night planning response exceeded its size limit.');
         $count = parent::write($string);
         $this->written += $count;
 

@@ -33,7 +33,7 @@ final class StarterCatalogueController
             $filters = StarterFilters::fromInput($input);
             $catalogue = $api->catalogue($filters->q, $filters->family, $filters->page);
             $pages = max(1, (int) ceil($catalogue->total / StarterCatalogueClient::PER_PAGE));
-            throw_if($filters->page > $pages, ValidationException::withMessages(['page' => __('This page is outside the current results. Return to the first page with these filters.')]));
+            throw_if($filters->page > $pages, static fn () => ValidationException::withMessages(['page' => __('This page is outside the current results. Return to the first page with these filters.')]));
         } catch (ValidationException $exception) {
             $errors = $exception->validator->errors()->all();
             $status = 422;

@@ -365,12 +365,12 @@ final class SitemapBuilder
                 break;
             }
             $next = $page->nextOffset();
-            throw_if($next <= $offset, new SolarApiException('Object catalogue page did not advance.'));
+            throw_if($next <= $offset, SolarApiException::class, 'Object catalogue page did not advance.');
             $offset = $next;
             $guard++;
         } while ($guard < 200);
 
-        throw_if($guard >= 200, new SolarApiException('Object catalogue page walk did not finish.'));
+        throw_if($guard >= 200, SolarApiException::class, 'Object catalogue page walk did not finish.');
 
         return $ids;
     }
@@ -384,7 +384,7 @@ final class SitemapBuilder
         $guard = 0;
         do {
             $page = $this->api->exoplanetCataloguePage($offset);
-            throw_if($page->hasMore && $page->items === [], new SolarApiException('Exoplanet catalogue page did not advance.'));
+            throw_if($page->hasMore && $page->items === [], SolarApiException::class, 'Exoplanet catalogue page did not advance.');
             foreach ($page->items as $planet) {
                 $planets[$planet->id] = $planet;
             }
@@ -392,12 +392,12 @@ final class SitemapBuilder
                 break;
             }
             $next = $offset + $page->count();
-            throw_if($next <= $offset, new SolarApiException('Exoplanet catalogue page did not advance.'));
+            throw_if($next <= $offset, SolarApiException::class, 'Exoplanet catalogue page did not advance.');
             $offset = $next;
             $guard++;
         } while ($guard < 30);
 
-        throw_if($guard >= 30, new SolarApiException('Exoplanet catalogue page walk did not finish.'));
+        throw_if($guard >= 30, SolarApiException::class, 'Exoplanet catalogue page walk did not finish.');
 
         return array_values($planets);
     }

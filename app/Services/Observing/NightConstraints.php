@@ -16,7 +16,7 @@ final class NightConstraints
         if ($text === null || $text === '') {
             return null;
         }
-        throw_if(! is_string($text) || strlen($text) > 5000, ValidationException::withMessages(['horizon' => 'Use at most 72 lines of azimuth and minimum altitude, in degrees.']));
+        throw_if(! is_string($text) || strlen($text) > 5000, static fn () => ValidationException::withMessages(['horizon' => 'Use at most 72 lines of azimuth and minimum altitude, in degrees.']));
         $lines = preg_split('/\R/', trim($text));
         $points = [];
         foreach ($lines ?: [] as $line) {
@@ -24,17 +24,17 @@ final class NightConstraints
                 continue;
             }
             $parts = preg_split('/[\s,]+/', trim($line));
-            throw_if(count($parts ?: []) !== 2 || ! is_numeric($parts[0]) || ! is_numeric($parts[1]), ValidationException::withMessages(['horizon' => 'Each horizon line needs two numbers: azimuth and minimum altitude, in degrees.']));
+            throw_if(count($parts ?: []) !== 2 || ! is_numeric($parts[0]) || ! is_numeric($parts[1]), static fn () => ValidationException::withMessages(['horizon' => 'Each horizon line needs two numbers: azimuth and minimum altitude, in degrees.']));
             [$azimuth, $altitude] = array_map('floatval', $parts);
-            throw_if(! is_finite($azimuth) || ! is_finite($altitude) || $azimuth < 0 || $azimuth > 360 || $altitude < -90 || $altitude > 90, ValidationException::withMessages(['horizon' => 'Horizon azimuth must be 0–360° and altitude −90–90°.']));
+            throw_if(! is_finite($azimuth) || ! is_finite($altitude) || $azimuth < 0 || $azimuth > 360 || $altitude < -90 || $altitude > 90, static fn () => ValidationException::withMessages(['horizon' => 'Horizon azimuth must be 0–360° and altitude −90–90°.']));
             $azimuth = $azimuth === 360.0 ? 0.0 : $azimuth;
-            throw_if(in_array($azimuth, array_column($points, 'azimuth_deg'), true), ValidationException::withMessages(['horizon' => 'Horizon azimuths must be distinct; 0° and 360° are the same direction.']));
+            throw_if(in_array($azimuth, array_column($points, 'azimuth_deg'), true), static fn () => ValidationException::withMessages(['horizon' => 'Horizon azimuths must be distinct; 0° and 360° are the same direction.']));
             $points[] = ['azimuth_deg' => $azimuth, 'min_altitude_deg' => $altitude];
         }
         if ($points === []) {
             return null;
         }
-        throw_if(count($points) < 2 || count($points) > 72, ValidationException::withMessages(['horizon' => 'Supply between 2 and 72 distinct horizon directions, or leave the horizon blank.']));
+        throw_if(count($points) < 2 || count($points) > 72, static fn () => ValidationException::withMessages(['horizon' => 'Supply between 2 and 72 distinct horizon directions, or leave the horizon blank.']));
         usort($points, static fn (array $a, array $b): int => $a['azimuth_deg'] <=> $b['azimuth_deg']);
 
         return $points;
@@ -56,7 +56,7 @@ final class NightConstraints
         }
         $first = self::instant($a);
         $last = self::instant($b);
-        throw_if($first === null || $last === null || $first < $start || $last > $end || $last <= $first, ValidationException::withMessages(['window_start_utc' => 'Provide both real UTC times in YYYY-MM-DDTHH:MM:SSZ format, ordered within this local-noon to next-noon night.']));
+        throw_if($first === null || $last === null || $first < $start || $last > $end || $last <= $first, static fn () => ValidationException::withMessages(['window_start_utc' => 'Provide both real UTC times in YYYY-MM-DDTHH:MM:SSZ format, ordered within this local-noon to next-noon night.']));
 
         return [$a, $b];
     }

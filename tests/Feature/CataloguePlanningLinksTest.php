@@ -11,7 +11,7 @@ function fakePlanningCatalogue(array $fixture): void
     Http::swap(new Factory);
     Http::preventStrayRequests();
     Http::fake(function ($request) use ($fixture) {
-        throw_if($request->method() !== 'GET' || ! str_contains($request->url(), '/starter-targets'), new RuntimeException('Catalogue links must not calculate a night.'));
+        throw_if($request->method() !== 'GET' || ! str_contains($request->url(), '/starter-targets'), RuntimeException::class, 'Catalogue links must not calculate a night.');
         $id = basename(rawurldecode(parse_url($request->url(), PHP_URL_PATH)));
         foreach ($fixture['results'] as $row) {
             if ($row['id'] === $id) {

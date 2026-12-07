@@ -95,10 +95,10 @@ final class CatalogueContext
                     'decode_content' => false,
                     'on_headers' => static function ($response): void {
                         throw_if((int) $response->getHeaderLine('Content-Length') > self::MAX_BYTES
-                            || ! in_array(strtolower($response->getHeaderLine('Content-Encoding')), ['', 'identity'], true), new RuntimeException('Metadata too large.'));
+                            || ! in_array(strtolower($response->getHeaderLine('Content-Encoding')), ['', 'identity'], true), RuntimeException::class, 'Metadata too large.');
                     },
                     'progress' => static function ($total, $downloaded): void {
-                        throw_if($downloaded > self::MAX_BYTES, new RuntimeException('Metadata too large.'));
+                        throw_if($downloaded > self::MAX_BYTES, RuntimeException::class, 'Metadata too large.');
                     },
                 ])->get(rtrim((string) config('services.solar.base_url'), '/').$path);
             if (! $response->successful() || strlen($response->body()) > self::MAX_BYTES

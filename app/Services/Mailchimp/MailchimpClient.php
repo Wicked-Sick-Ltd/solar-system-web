@@ -39,7 +39,7 @@ final readonly class MailchimpClient
     /** @throws MailchimpException when Mailchimp rejects the address or is unreachable */
     public function subscribe(string $email): SubscribeResult
     {
-        throw_unless($this->isConfigured(), new MailchimpException('Mailchimp is not configured.'));
+        throw_unless($this->isConfigured(), MailchimpException::class, 'Mailchimp is not configured.');
 
         $hash = md5(strtolower(trim($email)));
         $url = sprintf('https://%s.api.mailchimp.com/3.0/lists/%s/members/%s', $this->dataCentre(), $this->audienceId, $hash);
@@ -100,7 +100,7 @@ final readonly class MailchimpClient
             throw new MailchimpException('Mailchimp unreachable: '.$e->getMessage(), previous: $e);
         }
 
-        throw_if($response->failed(), new MailchimpException((string) ($response->json('detail') ?? 'Mailchimp rejected the request.')));
+        throw_if($response->failed(), MailchimpException::class, (string) ($response->json('detail') ?? 'Mailchimp rejected the request.'));
 
         return $response;
     }

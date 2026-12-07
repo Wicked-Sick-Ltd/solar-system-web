@@ -24,10 +24,10 @@ final class ExoplanetPageExport
      */
     public function document(Paginated $page, ExoplanetFilters $filters): array
     {
-        throw_if($page->count() > ExoplanetFilters::PER_PAGE, new SolarApiException('Invalid export page size.'));
+        throw_if($page->count() > ExoplanetFilters::PER_PAGE, SolarApiException::class, 'Invalid export page size.');
         $records = [];
         foreach ($page->items as $planet) {
-            throw_if($planet->id === '' || $planet->name === '' || $planet->hostId === '', new SolarApiException('Invalid exoplanet export record.'));
+            throw_if($planet->id === '' || $planet->name === '' || $planet->hostId === '', SolarApiException::class, 'Invalid exoplanet export record.');
             $records[] = [
                 'id' => $planet->id, 'name' => $planet->name, 'host_id' => $planet->hostId, 'host_name' => $planet->hostName,
                 'distance_pc' => $planet->distancePc, 'discovery_method' => $planet->discoveryMethod,
@@ -83,7 +83,7 @@ final class ExoplanetPageExport
         }
         $columns = [...$columns, 'source_data_json', 'metadata_json'];
         $stream = fopen('php://temp', 'w+');
-        throw_if($stream === false, new SolarApiException('Export stream unavailable.'));
+        throw_if($stream === false, SolarApiException::class, 'Export stream unavailable.');
         try {
             fputcsv($stream, $columns, ',', '"', '', "\r\n");
             $metadata = array_fill_keys($columns, null);

@@ -59,8 +59,8 @@ final class What3WordsClient
     public function locate(string $address): array
     {
         $words = $this->wordsFromAddress($address);
-        throw_if($words === null, new What3WordsException(__('Enter a what3words address as three words, such as ///filled.count.soap.'), 'invalid'));
-        throw_unless($this->enabled(), new What3WordsException(__('what3words addresses aren\'t available here right now.'), 'disabled'));
+        throw_if($words === null, What3WordsException::class, __('Enter a what3words address as three words, such as ///filled.count.soap.'), 'invalid');
+        throw_unless($this->enabled(), What3WordsException::class, __('what3words addresses aren\'t available here right now.'), 'disabled');
 
         $key = 'w3w:forward:'.hash('sha256', $words);
         $cached = Cache::get($key);
@@ -124,7 +124,7 @@ final class What3WordsClient
      */
     private function convert(string $url, array $query = []): array
     {
-        throw_unless($this->enabled(), new What3WordsException(__('what3words addresses aren\'t available here right now.'), 'disabled'));
+        throw_unless($this->enabled(), What3WordsException::class, __('what3words addresses aren\'t available here right now.'), 'disabled');
 
         try {
             $pending = Http::timeout(6)
@@ -138,8 +138,8 @@ final class What3WordsClient
         $body = $response->json();
         $code = is_array($body) ? ($body['error']['code'] ?? null) : null;
 
-        throw_if($code === 'BadWords' || $code === 'InvalidWords' || $response->status() === 404, new What3WordsException(__('That what3words address wasn\'t recognised — check the three words.'), 'unrecognised'));
-        throw_if(! $response->successful() || ! is_array($body) || ! isset($body['coordinates']['lat'], $body['coordinates']['lng']), new What3WordsException(__('what3words is unavailable right now — try coordinates instead.'), 'unavailable'));
+        throw_if($code === 'BadWords' || $code === 'InvalidWords' || $response->status() === 404, What3WordsException::class, __('That what3words address wasn\'t recognised — check the three words.'), 'unrecognised');
+        throw_if(! $response->successful() || ! is_array($body) || ! isset($body['coordinates']['lat'], $body['coordinates']['lng']), What3WordsException::class, __('what3words is unavailable right now — try coordinates instead.'), 'unavailable');
 
         return $body;
     }
