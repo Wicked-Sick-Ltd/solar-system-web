@@ -865,6 +865,7 @@ class SolarApiClient
      * body that is not a JSON object or array.
      *
      * @param  array<string,mixed>  $query
+     * @return array<mixed>|null
      */
     private function request(string $path, array $query = []): ?array
     {
