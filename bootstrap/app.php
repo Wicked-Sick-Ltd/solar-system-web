@@ -22,8 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // default CORS paths include api/*, so HandleCors would answer an
         // anonymous preflight with 204 and allow headers before routing.
         // Skip it for this exact path so the controller can refuse the method.
+        // Routing compares the decoded path, so path() would let %75sers through.
         HandleCors::skipWhen(static function (Request $request): bool {
-            return $request->path() === 'api/stats/users';
+            return $request->decodedPath() === 'api/stats/users';
         });
 
         // Local nginx/PHP-FPM forwards the visitor scheme. Trust that peer

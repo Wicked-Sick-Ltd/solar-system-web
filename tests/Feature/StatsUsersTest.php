@@ -72,6 +72,19 @@ it('refuses an anonymous CORS preflight from a disallowed origin', function () {
         ->and($response->headers->has('Access-Control-Allow-Headers'))->toBeFalse();
 });
 
+it('refuses a CORS preflight when the stats path is percent-encoded', function () {
+    $response = $this->options('/api/stats/%75sers', [], [
+        'Origin' => 'https://evil.example',
+        'Access-Control-Request-Method' => 'GET',
+    ]);
+
+    $response->assertStatus(405)->assertHeader('Allow', 'GET');
+    expect((string) $response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($response->headers->has('Access-Control-Allow-Origin'))->toBeFalse()
+        ->and($response->headers->has('Access-Control-Allow-Methods'))->toBeFalse()
+        ->and($response->headers->has('Access-Control-Allow-Headers'))->toBeFalse();
+});
+
 it('does not add CORS allow headers to a cross-origin GET', function () {
     $response = $this->withHeaders([
         'Origin' => 'https://evil.example',
