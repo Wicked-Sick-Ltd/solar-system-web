@@ -257,20 +257,21 @@ function submitNewsletterOverHttp(string $snapshot, string $mailchimpStatus, str
 }
 
 it('returns byte-identical HTTP responses for new, pending, already-subscribed and honeypot submissions', function () {
+    // Livewire refuses an update whose snapshot route memo does not match the
+    // page it claims to come from. A component mounted outside a request has
+    // no route, so the snapshot has to come from the rendered footer.
     fakeSolar();
-    // Livewire 4.4.10 rejects an update whose snapshot was rendered with no
-    // route once that path matches a real route. Take the footer snapshot
-    // from the page that actually hosts the form.
+    $snapshot = '';
     preg_match_all('/wire:snapshot="([^"]+)"/', $this->get('/')->assertOk()->getContent(), $matches);
-    $snapshot = null;
     foreach ($matches[1] as $raw) {
         $decoded = html_entity_decode($raw, ENT_QUOTES | ENT_HTML5);
-        if ((json_decode($decoded, true)['memo']['name'] ?? null) === 'newsletter-signup') {
+        $memo = json_decode($decoded, true)['memo']['name'] ?? null;
+        if ($memo === 'newsletter-signup') {
             $snapshot = $decoded;
             break;
         }
     }
-    expect($snapshot)->toBeString()->not->toBe('');
+    expect($snapshot)->not->toBe('');
 
     $email = 'probe@example.com';
     $cases = [
