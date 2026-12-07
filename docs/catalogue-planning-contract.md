@@ -1,9 +1,11 @@
 # Catalogue planning consumer contract
 
 > **Historical contract, still the behaviour of the helpers.** Written ahead of
-> backend observing planner PR #39, which later merged. Public Universe 1.0.0
-> shipped on 18 October 2026 (`version.txt` is `1.0.0`). This is not an order
-> to activate the planning links again.
+> backend observing planner PR #39. That pull request was closed without
+> merging and labeled superseded; the work was kept through merged
+> consolidation PR #46. Public Universe 1.0.0 shipped on 18 October 2026
+> (`version.txt` is `1.0.0`). This is not an order to activate the planning
+> links again.
 
 These pure helpers are the web consumer for catalogue night planning. They
 perform no HTTP calls, automatic calculation, persistence or activation of
