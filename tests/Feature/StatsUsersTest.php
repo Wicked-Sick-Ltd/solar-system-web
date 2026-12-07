@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
 
@@ -56,6 +58,89 @@ it('rejects non-GET requests with 405, Allow: GET and no-store', function (strin
     'PUT anonymous' => ['PUT', false],
     'DELETE anonymous' => ['DELETE', false],
 ]);
+
+it('refuses an anonymous CORS preflight from a disallowed origin', function () {
+    $response = $this->options('/api/stats/users', [], [
+        'Origin' => 'https://evil.example',
+        'Access-Control-Request-Method' => 'GET',
+    ]);
+
+    $response->assertStatus(405)->assertHeader('Allow', 'GET');
+    expect((string) $response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($response->headers->has('Access-Control-Allow-Origin'))->toBeFalse()
+        ->and($response->headers->has('Access-Control-Allow-Methods'))->toBeFalse()
+        ->and($response->headers->has('Access-Control-Allow-Headers'))->toBeFalse();
+});
+
+it('refuses a CORS preflight when the stats path is percent-encoded', function () {
+    $response = $this->options('/api/stats/%75sers', [], [
+        'Origin' => 'https://evil.example',
+        'Access-Control-Request-Method' => 'GET',
+    ]);
+
+    $response->assertStatus(405)->assertHeader('Allow', 'GET');
+    expect((string) $response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($response->headers->has('Access-Control-Allow-Origin'))->toBeFalse()
+        ->and($response->headers->has('Access-Control-Allow-Methods'))->toBeFalse()
+        ->and($response->headers->has('Access-Control-Allow-Headers'))->toBeFalse();
+});
+
+it('does not add CORS allow headers to a cross-origin GET', function () {
+    $response = $this->withHeaders([
+        'Origin' => 'https://evil.example',
+    ])->withToken(STATS_TEST_TOKEN)->getJson('/api/stats/users');
+
+    $response->assertOk();
+    expect($response->headers->has('Access-Control-Allow-Origin'))->toBeFalse();
+});
+
+it('still answers CORS preflight on other api paths', function () {
+    $this->options('/api/v1/search', [], [
+        'Origin' => 'https://catalogue.example',
+        'Access-Control-Request-Method' => 'GET',
+    ])->assertNoContent()
+        ->assertHeader('Access-Control-Allow-Origin', '*');
+});
+
+it('excludes only the web forgery middleware on the stats route', function () {
+    $route = Route::getRoutes()->getByName('api.stats.users');
+
+    expect($route)->not->toBeNull()
+        ->and($route->excludedMiddleware())->toBe([PreventRequestForgery::class])
+        ->and(app(PreventRequestForgery::class)->getExcludedPaths())->toBe([]);
+});
+
+it('returns 405 rather than 419 when the CSRF unit-test bypass is off', function (string $method) {
+    $this->app->instance('env', 'production');
+
+    $headers = [
+        'Origin' => 'https://evil.example',
+        'Sec-Fetch-Site' => 'cross-site',
+    ];
+
+    $response = match ($method) {
+        'POST' => $this->post('/api/stats/users', [], $headers),
+        'PUT' => $this->put('/api/stats/users', [], $headers),
+        'DELETE' => $this->delete('/api/stats/users', [], $headers),
+    };
+
+    $response->assertStatus(405)->assertHeader('Allow', 'GET');
+    expect((string) $response->headers->get('Cache-Control'))->toContain('no-store');
+})->with(['POST', 'PUT', 'DELETE']);
+
+it('still rejects cross-site posts on other routes when the CSRF unit-test bypass is off', function () {
+    $this->app->instance('env', 'production');
+
+    $this->withHeaders([
+        'Origin' => 'https://evil.example',
+        'Sec-Fetch-Site' => 'cross-site',
+    ])->post('/api-access')->assertStatus(419);
+
+    $this->withHeaders([
+        'Origin' => 'https://evil.example',
+        'Sec-Fetch-Site' => 'cross-site',
+    ])->post('/feedback')->assertStatus(419);
+});
 
 it('counts registered accounts and those created in the last 24 hours', function () {
     Carbon::setTestNow(Carbon::parse('2026-12-06 12:00:00', 'UTC'));
