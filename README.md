@@ -192,11 +192,28 @@ it is not a standalone route.
    and pass an `$apiDown` flag to the view (render `<x-api-down>` when true).
 4. Set page metadata with `app(\App\Support\Seo::class)->title(…)->description(…)`.
 
-### Flushing caches
+### Warming caches
+
+Do **not** run `php artisan cache:clear` in production. With the Redis cache
+store it runs `FLUSHDB` on the whole Redis database the cache uses, not just
+Solar's prefixed keys, so on a shared host it wipes every other app that uses
+the same database (this is how Wicked Finance lost its Xero tokens on php01).
+Solar now has its own Redis databases (`REDIS_DB` / `REDIS_CACHE_DB`), but keep
+clears scoped anyway.
+
+To warm the hot API response caches and rebuild the sitemap, run:
 
 ```bash
-php artisan cache:clear      # clears all API response caches + the sitemap
+php artisan solar:warm-cache   # warms missing landing-page API caches and rebuilds the sitemap
 ```
+
+`solar:warm-cache` reuses an existing API entry while its soft TTL is still
+valid, so running it does not refresh data that is still inside that window.
+Forcing a fresh fetch means forgetting that entry's key first
+(`Cache::forget(...)` in `php artisan tinker`), then warming again or letting
+the next request fetch it. The command already forgets the sitemap keys
+(`sitemap.xml` and `SitemapBuilder::CACHE_KEY`) before it rebuilds the
+sitemap. Otherwise, let entries expire on their TTLs.
 
 Cache TTLs are tunable via `SOLAR_CACHE_*` env vars (see `config/services.php`).
 
