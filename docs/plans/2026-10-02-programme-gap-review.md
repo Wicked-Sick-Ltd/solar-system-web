@@ -1,5 +1,10 @@
 # Observing programme: independent acceptance audit
 
+> **Historical.** Audit on 2 October 2026, before Public Universe 1.0.0 shipped
+> on 18 October 2026 (`version.txt` is `1.0.0`). The matrix and the device,
+> assistive-technology, lower-power and field-performance limits below are the
+> record of that checkpoint. "Next useful work" is not a current task list.
+
 Updated 2 October 2026 against the combined acceptance branch through runtime `c36de8a`,
 published web review slices through #96, backend through #45, and the
 [accepted programme](2026-10-01-observing-programme.md). This documentation branch
@@ -27,9 +32,13 @@ the final combined revision passed. No release or deployment is claimed.
 | J4–J5 | #74/#76 encrypted owner-isolated copies, explicit previews/transfers, revision tombstones, account-scope guard and ephemeral previews. Synthetic-account Chrome upload/restore/logout/Back checks pass. | [Native two-account checks](../qa/2026-10-02/sync/README.md) now cover account switching, stale upload against a deleted copy, stale local restore rejection and fresh-preview recovery. Partial local write failure/rollback remains automated-only evidence. LocalStorage has no atomic multi-key compare-and-swap; the residual race is documented, not solved by server revisions. |
 | D1 | Backend #40 logical data IDs, separate build/source provenance, mutation/schema invalidation and fixed-backup file checksums. | Retained exoplanet and full minor-planet finalization costs are now recorded separately. The derived benchmark IDs belong only to disposable copies; the public legacy artifact and its manifest were unchanged. A future retained-download policy is not established. IDs cannot recover files no longer hosted. |
 | D2 | #79 observed catalogue/cache/download identities; #86 strict optional same-read-transaction page association, cached-row retention and JSON/CSV propagation. Backend #42 tests real WAL writes/replacement and unknown metadata. Planner uses its own packaged source hashes, not the separately observed SQLite ID. | Current About metadata passed against the new API. An earlier automated exoplanet attachment attempt was blocked; the user now completed the native JSON download without changing settings. Its 11 local fixture rows, source fields and same-read-transaction identity passed inspection. CSV was not repeated in this assisted pass. Legacy pages remain unassociated; associated unknown is distinct. A separately probed global ID must never certify returned rows. No all-route or multi-page pinning contract exists. |
-| D4 | Scoped scientific/privacy contracts, release runbooks and [unpublished release packet](../RELEASE-1.0.0-REVIEW.md), now reconciled with delivered topics. | Review the exact final combined revision and remaining acceptance before publication. No release ledger, version, production endpoint or domain has changed. |
+| D4 | Scoped scientific/privacy contracts, release runbooks and the [1.0.0 review packet](../RELEASE-1.0.0-REVIEW.md), then still unpublished and reconciled with delivered topics. | At this audit the remaining work was to review the combined revision and acceptance before publication. No release ledger, version, production endpoint or domain had changed yet. 1.0.0 later shipped on 18 October 2026. |
 
-## Next useful work
+## Next useful work recorded at this audit
+
+These items describe the 2 October checkpoint. They are not a new work order.
+Physical-device, assistive-technology, lower-power and field limits in the list
+were not established by the later 1.0.0 release.
 
 1. Review the final integration PR #90 and its exact CI head. A4 backend #44
    passes 505 tests and all CI; web #96 passes its independent review and all CI.

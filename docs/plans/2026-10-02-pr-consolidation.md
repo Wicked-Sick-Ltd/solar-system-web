@@ -1,18 +1,23 @@
 # Frontend PR consolidation audit ? 2 October 2026
 
+> **Historical.** Audit of 27 open pull requests on 2 October 2026. Web #98
+> later consolidated this work and shipped in Public Universe 1.0.0 on
+> 18 October 2026 (`version.txt` is `1.0.0`). Do not merge these 27 pull
+> requests from this list.
+
 ## Finding and recommended route
 
 27 open PRs were reviewed against `main` at `4a98a62` and the latest combined
-branch `codex/observing-acceptance-integration` at `51ec327`. Only #65 targets
-`main`; the other 26 target development branches, including integration bases
-without their own PR. The later integration already incorporates or supersedes
-25 of the 27 heads; two have later fixes that had not propagated.
+branch `codex/observing-acceptance-integration` at `51ec327`. Only #65 targeted
+`main`; the other 26 targeted development branches, including integration bases
+without their own PR. The later integration already incorporated or superseded
+25 of the 27 heads; two had later fixes that had not propagated.
 
-Keep one integration PR against current `main` and retain the existing PRs as
-review history until it lands. Do not merge all topic branches, rebase every
-stack, or squash each checkpoint separately: most work was already cherry-picked
-into the combined branch. A stack can appear green against its old base while
-still conflicting with current production code.
+The recommendation was one integration PR against then-current `main`, with the
+existing PRs kept as review history until it landed. The audit said not to merge
+all topic branches, rebase every stack, or squash each checkpoint separately:
+most work was already cherry-picked into the combined branch. A stack could
+appear green against its old base while still conflicting with production code.
 
 The isolated branch `codex/pr-consolidation-20261002` combines the latest
 integration with `main`, without rewriting any existing branch. It also retains
@@ -20,11 +25,13 @@ three stranded corrections: asteroid cursor validation (`3f8ad10`, #65), journal
 import error/reset handling (`6af1eaf`, #73), and binocular results on invalid
 field input (`244e21a`, the unmerged fix branch linked to #70's review).
 
-After the consolidated PR is validated and approved for deployment, merge it
-once. Then close any remaining old PRs as superseded, linking to that merge;
-retain branch tips until the coverage ledger has been checked. Do not retarget
-all 26 stacked PRs to main: that would turn focused historical diffs into
-repeated programme-sized changes.
+The audit recommended merging that consolidated pull request once, after
+validation and deployment approval, then closing any remaining old pull requests
+as superseded. Web #98 later carried that consolidation and is in the 1.0.0
+changelog. Branch tips were to be retained until the coverage ledger had been
+checked. The audit said not to retarget all 26 stacked pull requests to main:
+that would have turned focused historical diffs into repeated programme-sized
+changes.
 
 ## Conflicts and semantic overlap
 
@@ -127,7 +134,8 @@ a consolidated automated suite does not retroactively complete that acceptance.
 
 ## Validation
 
-Validation results are recorded in [replacement draft #98](https://github.com/Wicked-Sick-Ltd/solar-system-web/pull/98). Local tools are PHP
+Validation results were recorded in [web #98](https://github.com/Wicked-Sick-Ltd/solar-system-web/pull/98),
+which was the replacement draft at this audit and later merged in 1.0.0. Local tools are PHP
 8.4.22 and an isolated Node 22.23.3 installation; dependencies use the lockfiles.
 The Windows release-hook suite invokes a Linux shell with Windows paths and
 cannot establish the Linux deployment result locally. The Linux CI and local

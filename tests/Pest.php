@@ -8,17 +8,6 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)->in('Feature', 'Unit');
 
-/*
-|--------------------------------------------------------------------------
-| Solar API fakes
-|--------------------------------------------------------------------------
-|
-| Helpers that stub the backend REST API so tests never touch the network.
-| fakeSolar() returns canned, well-formed payloads for every endpoint the
-| front-end calls; fakeSolarDown() simulates an unreachable backend.
-|
-*/
-
 /** Stub the backend with realistic responses. Cache is forced to the array store. */
 function fakeSolar(): void
 {

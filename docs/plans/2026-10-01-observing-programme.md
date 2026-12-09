@@ -1,8 +1,15 @@
 # Public Universe observing and performance programme
 
-Accepted 1 October 2026. Status: active implementation. The persistent goal covers
-the entire programme below, not just the next feature. This supersedes the earlier
-foundation plan's deferred observing scope; it does not authorize production.
+> **Historical.** Accepted 1 October 2026. Public Universe 1.0.0 shipped on
+> 18 October 2026 (`version.txt` is `1.0.0`). This is the accepted plan and its
+> checklist, not an order to restart implementation. Physical-device, assistive
+> technology, lower-power and field-performance limits recorded below were not
+> closed by that release.
+
+Accepted 1 October 2026. At acceptance the status was implementation in progress.
+The persistent goal covered the entire programme below, not just the next feature.
+This superseded the earlier foundation plan's deferred observing scope; it did
+not authorize production.
 
 ## Product outcome
 
@@ -27,9 +34,9 @@ purchase, new credential/access grant or telescope motor control is authorized.
 Existing review checkpoints:
 
 - [Website foundation PR #65](https://github.com/Wicked-Sick-Ltd/solar-system-web/pull/65)
-  is draft pending the latest browser acceptance. Initial CI, assets, PDF,
-  Lighthouse and publication rehearsal passed. CodeQL requested an explicit
-  minimum TLS version in the isolated rehearsal; fix `b39f6a8` is pushed.
+  was a draft at this writing, pending the latest browser acceptance. Initial CI, assets, PDF,
+  Lighthouse and publication rehearsal had passed. CodeQL requested an explicit
+  minimum TLS version in the isolated rehearsal; fix `b39f6a8` was pushed.
 - [Database compatibility PR #31](https://github.com/Wicked-Sick-Ltd/solar-system-db/pull/31)
   contains `34e62c0`; local 175 tests/offline verify/lint passed, CI is monitored.
 - Preserve the original backend handoff checkout and other developers' branches.
