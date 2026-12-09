@@ -28,14 +28,12 @@ final class StarterCatalogueClient
             $query['family'] = $family;
         }
         $data = $this->get('/starter-targets', $query);
-        if (! is_array($data) || ($data['available'] ?? null) !== true
+        throw_if(! is_array($data) || ($data['available'] ?? null) !== true
             || ! is_array($data['results'] ?? null) || ! array_is_list($data['results'])
             || ! is_int($data['total'] ?? null) || $data['total'] < 0 || $data['total'] > 1000
             || ($data['limit'] ?? null) !== self::PER_PAGE || ($data['offset'] ?? null) !== $query['offset']
             || count($data['results']) !== min(self::PER_PAGE, max(0, $data['total'] - $query['offset']))
-            || ! is_array($data['sources'] ?? null)) {
-            throw new SolarApiException('The observing starter catalogue is unavailable.');
-        }
+            || ! is_array($data['sources'] ?? null), SolarApiException::class, 'The observing starter catalogue is unavailable.');
         $sources = [];
         foreach (['bsc5p', 'openngc'] as $source) {
             $sources[$source] = StarterSource::fromArray($data['sources'][$source] ?? null, $source);
@@ -43,13 +41,9 @@ final class StarterCatalogueClient
         $targets = [];
         $ids = [];
         foreach ($data['results'] as $row) {
-            if (! is_array($row) || ! is_string($row['source'] ?? null) || ! isset($sources[$row['source']])) {
-                throw new SolarApiException('The starter record has no source.');
-            }
+            throw_if(! is_array($row) || ! is_string($row['source'] ?? null) || ! isset($sources[$row['source']]), SolarApiException::class, 'The starter record has no source.');
             $target = StarterTarget::fromArray($row, $sources[$row['source']]);
-            if (isset($ids[$target->id]) || ($family !== '' && ! in_array($family, $target->families, true))) {
-                throw new SolarApiException('Inconsistent starter catalogue selection.');
-            }
+            throw_if(isset($ids[$target->id]) || ($family !== '' && ! in_array($family, $target->families, true)), SolarApiException::class, 'Inconsistent starter catalogue selection.');
             $ids[$target->id] = true;
             $targets[] = $target;
         }
@@ -70,9 +64,7 @@ final class StarterCatalogueClient
 
             return null;
         }
-        if (! is_array($data) || ($data['id'] ?? null) !== $id || ! is_string($data['source'] ?? null)) {
-            throw new SolarApiException('Inconsistent starter target response.');
-        }
+        throw_if(! is_array($data) || ($data['id'] ?? null) !== $id || ! is_string($data['source'] ?? null), SolarApiException::class, 'Inconsistent starter target response.');
 
         return StarterTarget::fromArray($data, StarterSource::fromArray($data['provenance'] ?? null, $data['source']));
     }
@@ -144,9 +136,7 @@ final class StarterCatalogueClient
         if ($response->status() === 404) {
             return null;
         }
-        if (! $response->successful() || ! is_array($response->json())) {
-            throw new SolarApiException('The starter catalogue response is unavailable.');
-        }
+        throw_if(! $response->successful() || ! is_array($response->json()), SolarApiException::class, 'The starter catalogue response is unavailable.');
 
         return $response->json();
     }

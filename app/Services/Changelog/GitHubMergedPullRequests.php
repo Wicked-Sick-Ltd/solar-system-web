@@ -20,13 +20,9 @@ final class GitHubMergedPullRequests
      */
     public function fetch(string $repository): array
     {
-        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/', $repository) !== 1 || str_contains($repository, '..')) {
-            throw new RuntimeException('The repository must be an owner/name.');
-        }
+        throw_if(preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/', $repository) !== 1 || str_contains($repository, '..'), RuntimeException::class, 'The repository must be an owner/name.');
         $token = $this->token();
-        if ($token === null) {
-            throw new RuntimeException('Set GITHUB_TOKEN or GH_TOKEN to read merged pull requests. The token is not stored.');
-        }
+        throw_if($token === null, RuntimeException::class, 'Set GITHUB_TOKEN or GH_TOKEN to read merged pull requests. The token is not stored.');
 
         try {
             return [
@@ -108,13 +104,9 @@ final class GitHubMergedPullRequests
             ->timeout(20)
             ->get('https://api.github.com/repos/'.$repository.'/'.$resource, $query);
 
-        if (! $response->successful()) {
-            throw new RuntimeException('GitHub did not return merged pull requests.');
-        }
+        throw_unless($response->successful(), RuntimeException::class, 'GitHub did not return merged pull requests.');
         $payload = $response->json();
-        if (! is_array($payload) || array_is_list($payload) === false) {
-            throw new RuntimeException('GitHub did not return merged pull requests.');
-        }
+        throw_if(! is_array($payload) || array_is_list($payload) === false, RuntimeException::class, 'GitHub did not return merged pull requests.');
 
         return $payload;
     }

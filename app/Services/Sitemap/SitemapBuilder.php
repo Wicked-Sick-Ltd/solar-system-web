@@ -365,16 +365,12 @@ final class SitemapBuilder
                 break;
             }
             $next = $page->nextOffset();
-            if ($next <= $offset) {
-                throw new SolarApiException('Object catalogue page did not advance.');
-            }
+            throw_if($next <= $offset, SolarApiException::class, 'Object catalogue page did not advance.');
             $offset = $next;
             $guard++;
         } while ($guard < 200);
 
-        if ($guard >= 200) {
-            throw new SolarApiException('Object catalogue page walk did not finish.');
-        }
+        throw_if($guard >= 200, SolarApiException::class, 'Object catalogue page walk did not finish.');
 
         return $ids;
     }
@@ -388,9 +384,7 @@ final class SitemapBuilder
         $guard = 0;
         do {
             $page = $this->api->exoplanetCataloguePage($offset);
-            if ($page->hasMore && $page->items === []) {
-                throw new SolarApiException('Exoplanet catalogue page did not advance.');
-            }
+            throw_if($page->hasMore && $page->items === [], SolarApiException::class, 'Exoplanet catalogue page did not advance.');
             foreach ($page->items as $planet) {
                 $planets[$planet->id] = $planet;
             }
@@ -398,16 +392,12 @@ final class SitemapBuilder
                 break;
             }
             $next = $offset + $page->count();
-            if ($next <= $offset) {
-                throw new SolarApiException('Exoplanet catalogue page did not advance.');
-            }
+            throw_if($next <= $offset, SolarApiException::class, 'Exoplanet catalogue page did not advance.');
             $offset = $next;
             $guard++;
         } while ($guard < 30);
 
-        if ($guard >= 30) {
-            throw new SolarApiException('Exoplanet catalogue page walk did not finish.');
-        }
+        throw_if($guard >= 30, SolarApiException::class, 'Exoplanet catalogue page walk did not finish.');
 
         return array_values($planets);
     }

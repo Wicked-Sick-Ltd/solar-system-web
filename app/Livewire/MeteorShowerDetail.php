@@ -27,9 +27,7 @@ final class MeteorShowerDetail extends Component
 
     public function render(SolarApiClient $api): View
     {
-        if (MeteorShowerPage::canonicalCode($this->code) === '') {
-            abort(404);
-        }
+        abort_if(MeteorShowerPage::canonicalCode($this->code) === '', 404);
 
         $shower = null;
         $apiDown = false;
@@ -38,9 +36,7 @@ final class MeteorShowerDetail extends Component
         } catch (SolarApiException) {
             $apiDown = true;
         }
-        if ($shower === null && ! $apiDown) {
-            abort(404);
-        }
+        abort_if($shower === null && ! $apiDown, 404);
 
         $code = MeteorShowerPage::canonicalCode($shower !== null ? $shower->code : $this->code);
         $seo = app(Seo::class)->noindex($shower === null);

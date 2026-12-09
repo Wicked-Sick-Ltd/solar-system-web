@@ -49,18 +49,14 @@ final class ChangelogCatalog
         if ($path === '' || ! is_file($path)) {
             return [];
         }
-        if (filesize($path) > 512_000) {
-            throw new RuntimeException('Release notes could not be read.');
-        }
+        throw_if(filesize($path) > 512_000, RuntimeException::class, 'Release notes could not be read.');
 
         try {
             $data = json_decode(file_get_contents($path) ?: '', true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             throw new RuntimeException('Release notes could not be read.');
         }
-        if (! is_array($data)) {
-            throw new RuntimeException('Release notes could not be read.');
-        }
+        throw_unless(is_array($data), RuntimeException::class, 'Release notes could not be read.');
 
         return $this->validated($data);
     }
@@ -74,25 +70,19 @@ final class ChangelogCatalog
         $repository = $data['repository'] ?? null;
         $generatedAt = $data['generated_at'] ?? null;
         $groups = $data['groups'] ?? null;
-        if (! is_string($repository) || preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/', $repository) !== 1 || str_contains($repository, '..')
+        throw_if(! is_string($repository) || preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/', $repository) !== 1 || str_contains($repository, '..')
             || ! is_string($generatedAt) || preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $generatedAt) !== 1
-            || ! is_array($groups) || array_is_list($groups) === false) {
-            throw new RuntimeException('Release notes could not be read.');
-        }
+            || ! is_array($groups) || array_is_list($groups) === false, RuntimeException::class, 'Release notes could not be read.');
 
         $validated = [];
         foreach ($groups as $group) {
-            if (! is_array($group)) {
-                throw new RuntimeException('Release notes could not be read.');
-            }
+            throw_unless(is_array($group), RuntimeException::class, 'Release notes could not be read.');
             $date = $group['date'] ?? null;
             $version = $group['version'] ?? null;
             $entries = $group['entries'] ?? null;
-            if (! is_string($date) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1
+            throw_if(! is_string($date) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1
                 || (! is_null($version) && (! is_string($version) || preg_match('/^[A-Za-z0-9._-]{1,40}$/', $version) !== 1))
-                || ! is_array($entries) || array_is_list($entries) === false) {
-                throw new RuntimeException('Release notes could not be read.');
-            }
+                || ! is_array($entries) || array_is_list($entries) === false, RuntimeException::class, 'Release notes could not be read.');
             $validatedEntries = [];
             foreach ($entries as $entry) {
                 $validatedEntries[] = $this->entry($repository, $entry);
@@ -108,9 +98,7 @@ final class ChangelogCatalog
      */
     private function entry(string $repository, mixed $entry): array
     {
-        if (! is_array($entry)) {
-            throw new RuntimeException('Release notes could not be read.');
-        }
+        throw_unless(is_array($entry), RuntimeException::class, 'Release notes could not be read.');
         $number = $entry['number'] ?? null;
         $title = $entry['title'] ?? null;
         $type = $entry['type'] ?? null;
@@ -125,9 +113,7 @@ final class ChangelogCatalog
             && is_string($summary) && $summary !== '' && mb_strlen($summary) <= 400
             && is_string($mergedAt) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $mergedAt) === 1
             && $url === 'https://github.com/'.$repository.'/pull/'.$number;
-        if (! $valid) {
-            throw new RuntimeException('Release notes could not be read.');
-        }
+        throw_unless($valid, RuntimeException::class, 'Release notes could not be read.');
 
         return [
             'number' => $number,
