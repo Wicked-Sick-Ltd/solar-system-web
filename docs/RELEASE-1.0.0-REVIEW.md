@@ -1,18 +1,24 @@
 # First community release: editorial review packet
 
-Prepared 2 October 2026. **Unreleased; no publication or deployment.**
-The existing `version.txt` remains `0.0.0`, the bootstrap sentinel. The unpublished
-`resources/releases/1.0.0.json` is the single proposed site/community copy. There
-is no invented 1.1.0 release or retroactive history. It uses the existing exact
-`title`, `summary`, `sections` schema and deliberately says it is a review draft.
+> **Historical.** Prepared 2 October 2026, before Public Universe 1.0.0 shipped
+> on 18 October 2026. `version.txt` is `1.0.0`. `resources/releases/1.0.0.json`
+> is the published community copy, not an open review draft. Device and field
+> limits recorded below still describe what this packet did not establish.
+
+At that checkpoint the packet was unreleased and `version.txt` was still
+`0.0.0`, the bootstrap sentinel. The then-unpublished
+`resources/releases/1.0.0.json` was the single proposed site/community copy.
+There is no invented 1.1.0 release or retroactive history. It uses the existing
+exact `title`, `summary`, `sections` schema. The file no longer describes itself
+as a review draft.
 
 The original draft started at `e39df13` (web #77). This packet uses documentation
 base `09f416f` (web #90) and additionally records reviewed shortlist frontend
 `ed54b0c` (web #91) with backend `a4ef9bb` (#43). The parent integration at
 `f81d8cc` includes that frontend and passed combined local validation; CI and
-remaining browser/device acceptance are still in progress at this checkpoint.
-The draft is broader than the code in this documentation branch. It proposes a combined release; checking out this branch
-does not enable every described feature.
+remaining browser/device acceptance were still in progress at this checkpoint.
+The packet was broader than the code in its documentation branch. It proposed a combined release; checking out that branch
+did not enable every described feature.
 Keep a proposed feature out of final publication if its reviewed implementation
 and required acceptance are not in the selected release revision.
 
@@ -46,7 +52,7 @@ separates implementation from acceptance.
 
 Backend [#38](https://github.com/Wicked-Sick-Ltd/solar-system-db/pull/38) improves
 measured query workloads without changing response hashes. Do not turn its
-synthetic warmed-cache benchmark into an end-user speed claim. The draft avoids
+synthetic warmed-cache benchmark into an end-user speed claim. The packet avoids
 publishing kernel/route test timings as general performance promises.
 
 Backend #43 screens 157 supported source-frame starter rows plus the Moon and
@@ -120,7 +126,9 @@ follows. The derived IDs were not written to the original download or manifest.
 
 ## Review the exact community copy
 
-From this checkout, with locked PHP dependencies installed:
+The commands below were the editorial check at this checkpoint. 1.0.0 has since
+shipped; they are not an order to republish it. From a checkout with locked PHP
+dependencies installed:
 
 ```sh
 python3 scripts/check-release.py
@@ -131,15 +139,15 @@ php artisan universe:releases:render 1.0.0 --format=json
 These render commands do not publish, tag, deploy or send messages. The renderer
 adds its own draft marker. Keep rendered output outside tracked release metadata;
 edit the JSON source rather than maintaining a second divergent announcement.
-The eventual community destination has not been selected or authorized here.
+The eventual community destination had not been selected or authorized in this packet.
 
-Before any publication, an editor must select the actual integrated scope,
-recheck topic dependencies and revise the draft-only section.
-Recheck source attribution, scientific limitations and privacy wording against
-that exact code and backend. Confirm every claimed browser flow and record
-remaining device limitations. Then follow [the existing release workflow](releases.md)
-and the separately authorized operational checklist. No approval for that final
-publication is implied by this packet.
+The packet required, before publication, that an editor select the actual
+integrated scope, recheck topic dependencies and revise any draft-only section,
+then recheck source attribution, scientific limitations and privacy wording
+against that exact code and backend, confirm every claimed browser flow and
+record remaining device limitations, and follow [the existing release workflow](releases.md)
+and the separately authorized operational checklist. This packet did not itself
+approve that publication.
 
 ## Wording boundaries
 
@@ -176,5 +184,6 @@ so no like-for-like page-count reduction is claimed.
 Section navigation `6c079c3` adds native, keyboard-usable links across observatory,
 journal and planner; it wraps on narrow layouts and is excluded from print.
 [Navigation evidence](qa/2026-10-02/section-navigation.md) records checks and screenshots.
-Lower-power hardware remains unmeasured. Neither this acceptance update nor the
-unpublished release packet authorizes deployment or activates a version/domain.
+Lower-power hardware remains unmeasured. This acceptance update did not
+authorize deployment. The packet did not itself activate a version or domain;
+1.0.0 later shipped on 18 October 2026.
