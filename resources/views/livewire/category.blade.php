@@ -90,7 +90,7 @@
                 @endif
             </nav>
         @elseif ($paginated)
-            <x-pagination :results="$results" :page="$page" :native-links="true" :previous-url="$previousUrl" :next-url="$atPageLimit ? null : $nextUrl">
+            <x-pagination :results="$results" :page="$page" :previous-url="$previousUrl" :next-url="$atPageLimit ? null : $nextUrl">
                 @foreach ($results->items as $object)
                     <x-object-card :object="$object" wire:key="cat-{{ $object->id }}" />
                 @endforeach
