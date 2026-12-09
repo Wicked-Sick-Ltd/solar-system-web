@@ -8,12 +8,12 @@ it('draws the Sun, Earth and the object in the "Where is it now" panel', functio
     $this->get('/objects/planet-saturn')
         ->assertOk()
         ->assertSee('Where is it now')
-        ->assertSee('relative-position', false)      // the new figure's root class
+        ->assertSee('relative-position', false)
         ->assertSee('data-body="sun"', false)
         ->assertSee('data-body="earth"', false)
         ->assertSee('data-body="object"', false)
         ->assertSee('from Earth')
-        ->assertDontSee('Orbit of Saturn');            // the old schematic is gone
+        ->assertDontSee('Orbit of Saturn');
 });
 
 it('shows a moon at its parent and says so', function () {

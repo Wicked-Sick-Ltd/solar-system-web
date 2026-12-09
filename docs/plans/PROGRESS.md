@@ -1,24 +1,30 @@
 # Public Universe progress and continuation
 
-Updated: 2026-10-04. Current continuation: [reboot handoff](../handoffs/2026-10-04-reboot.md).
+> **Historical.** Log through 4 October 2026. Public Universe 1.0.0 shipped on
+> 18 October 2026 (`version.txt` is `1.0.0`; the changelog records #98 and #99).
+> This is not a continuation order. The [reboot handoff](../handoffs/2026-10-04-reboot.md)
+> is the same checkpoint. Poster originals are still absent
+> (`config/educators.php` `'posters' => []`), native university print pagination
+> was not verified, and `PLUGIN_CONNECTION_READY` still defaults to false.
 
-Web #98, backend #47 and plugin #1 are merged. Web #99 adds the plugin guide,
-university worksheets, school poster structure and private feedback addressed to
-hello@publicuniverse.net; its feature-head CI passed. Poster originals/credits,
-native university print pagination and authorized live mail acceptance remain.
-Use the handoff for the exact worktree, next action and process restart notes.
+Updated: 2026-10-04.
+
+At that date, web #98, backend #47 and plugin #1 were merged. Web #99, later
+shipped in 1.0.0, added the plugin guide, university worksheets, school poster
+structure and private feedback addressed to hello@publicuniverse.net; its
+feature-head CI had passed.
 
 Everything below is a historical chronological record. Earlier “active”,
 “pending” and “unmerged” statements describe those checkpoints, not new
-instructions to restart completed work. The new handoff takes precedence over
-the older acceptance audit for current state; production boundaries are unchanged.
+instructions to restart completed work.
 
-## Active programme: performance and equipment-aware observing
+## Programme checkpoint: performance and equipment-aware observing
 
 Craig accepted the complete seven-workstream proposal after the evening pass,
-and requested existing work in PRs before autonomous continuation. The persistent
-programme goal is active; the earlier two-hour goal is complete and is not the
-scope limit for this new request. See the [accepted programme and acceptance
+and requested existing work in PRs before autonomous continuation. At this
+checkpoint the persistent programme goal was still in progress; the earlier
+two-hour goal was already complete and was not the scope limit for that
+request. See the [accepted programme and acceptance
 checklist](2026-10-01-observing-programme.md).
 
 Existing work is published for review: [web #65](https://github.com/Wicked-Sick-Ltd/solar-system-web/pull/65)
@@ -149,16 +155,16 @@ community release notes are in progress. Remaining acceptance includes combined
 weather/equipment/identity journeys, workspace export/import browser coverage,
 map frame-time measurements and physical-device/field performance. File import
 currently requires the browser extension's file-URL permission; no new access
-has been granted. These checkpoints are unmerged development PRs. Do not mark
-the programme complete after this wave.
+has been granted. These checkpoints were unmerged development PRs at this
+wave. The note then was not to mark the programme complete after this wave.
 
 Fifth-wave integration checkpoints:
 
 - [Web #81](https://github.com/Wicked-Sick-Ltd/solar-system-web/pull/81):
   catalogue targets and private session exports; all CI checks pass.
 - [Web #82](https://github.com/Wicked-Sick-Ltd/solar-system-web/pull/82):
-  reviewed community/site release draft and full acceptance matrix. Still
-  unpublished; version remains0.0.0.
+  reviewed community/site release notes and full acceptance matrix. At this
+  checkpoint they were still unpublished and `version.txt` was `0.0.0`.
 - [Web #83](https://github.com/Wicked-Sick-Ltd/solar-system-web/pull/83):
   explained saved/temporary equipment comparison and explicit weather in a new
   tab;1128PHP/224JS passed. Chrome confirms sourced size context,50×/4mm/1°,
@@ -290,8 +296,9 @@ certify new artifacts. Prior browser evidence and current export regression
 checks remain scoped separately. File-import/attachment restrictions, physical
 touch, assistive technology, lower-power hardware, field p75, full minor-planet
 finalization and production provisioning are still unverified or separately
-authorized. The unpublished 1.0.0 notes and review packet reflect this state;
-`version.txt` remains `0.0.0`. No production, domain or publication action occurred.
+authorized. At this checkpoint the 1.0.0 notes and review packet were
+unpublished and `version.txt` was still `0.0.0`. No production, domain or
+publication action had occurred.
 
 
 ## Full-catalogue measurement and completion-gate audit — 2 October
