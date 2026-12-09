@@ -129,7 +129,7 @@ backend's live `/openapi.json` is the source of truth.
 
 - **`SolarApiClient`** — the single gateway to the backend. One public method per
   endpoint (`objects()`, `object()`, `moons()`, `rings()`, `search()`,
-  `position()`, `stats()`, …), each returning typed, immutable DTOs from
+  `positionsBatch()`, `stats()`, …), each returning typed, immutable DTOs from
   `app/Services/SolarApi/Data/`.
 - **Catalogue identity** is observed through a short shared lease. Cache generations
   change with the reported build; legacy/unavailable identities use short fresh-only

@@ -62,7 +62,6 @@ final class WarmCache extends Command
         // Rebuild the sitemap from the freshly-warmed catalogue so the next
         // hit, including a search-engine fetch, does not pay for a cold walk.
         try {
-            Cache::forget('sitemap.xml');
             Cache::forget(SitemapBuilder::CACHE_KEY);
             app(SitemapBuilder::class)->remember();
         } catch (Throwable $e) {
