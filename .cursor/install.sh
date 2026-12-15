@@ -68,10 +68,10 @@ install_composer() {
     if command -v composer >/dev/null 2>&1; then
         return 0
     fi
-    # Pin from https://composer.github.io/installer.sig (checked 2026-11-19).
+    # Pin from https://composer.github.io/installer.sig (checked 2026-12-14).
     # Fetching the sum at install time would share a trust root with the script.
     local installer="/tmp/composer-setup.php"
-    local COMPOSER_INSTALLER_SHA384="c8b085408188070d5f52bcfe4ecfbee5f727afa458b2573b8eaaf77b3419b0bf2768dc67c86944da1544f06fa544fd47"
+    local COMPOSER_INSTALLER_SHA384="c8c37e2f8c0204c6b378c28a7894181507c6fd0d4b2d84eea3afa2c0d53b5da2443a7b202cc6134ae01e73d1a32b93a4"
     curl -fsSL https://getcomposer.org/installer -o "${installer}"
     verify_digest sha384 "${installer}" "${COMPOSER_INSTALLER_SHA384}"
     php "${installer}" --install-dir=/tmp --filename=composer
