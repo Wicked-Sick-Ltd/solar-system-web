@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Services\SolarApi\Exceptions\SolarApiException;
+use App\Services\SolarApi\Exceptions\SolarApiUnavailableException;
 use App\Services\SolarApi\StarterCatalogueClient;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -165,6 +167,16 @@ it('caches only validated public records and scopes keys to the configured backe
     CatalogueObservation::prime();
     $api->catalogue();
     Http::assertSentCount(2);
+});
+
+it('answers 503 when the starter catalogue cannot be reached', function () {
+    resetStarterHttp();
+    Http::fake(fn () => throw new ConnectionException('Connection refused'));
+
+    expect(fn () => app(StarterCatalogueClient::class)->catalogue())->toThrow(SolarApiUnavailableException::class);
+
+    Cache::flush();
+    $this->get('/observing-targets')->assertStatus(503)->assertDontSee('No records match');
 });
 
 it('does not follow upstream redirects', function () {

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\CatalogueObservation;
@@ -95,6 +96,19 @@ function fakeSolarDown(): void
     Http::fake(function () {
         throw new ConnectionException('Connection refused');
     });
+}
+
+/**
+ * Reachable catalogue that answers every request with one HTTP status.
+ * Http::fake appends stubs, so replace the factory the way other tests do.
+ */
+function fakeSolarStatus(int $status): void
+{
+    config(['cache.default' => 'array']);
+    Cache::flush();
+
+    Http::swap(new Factory);
+    Http::fake(fn () => Http::response(['detail' => 'unavailable'], $status));
 }
 
 /**

@@ -8,6 +8,7 @@ use App\Services\SolarApi\Data\StarterPage;
 use App\Services\SolarApi\Data\StarterSource;
 use App\Services\SolarApi\Data\StarterTarget;
 use App\Services\SolarApi\Exceptions\SolarApiException;
+use App\Services\SolarApi\Exceptions\SolarApiUnavailableException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -139,7 +140,7 @@ final class StarterCatalogueClient
             $response = Http::acceptJson()->timeout((int) config('services.solar.timeout', 8))
                 ->withOptions(['allow_redirects' => false])->get($base.$path, $query);
         } catch (ConnectionException $exception) {
-            throw new SolarApiException('The starter catalogue could not be reached.', previous: $exception);
+            throw new SolarApiUnavailableException('The starter catalogue could not be reached.', previous: $exception);
         }
         if ($response->status() === 404) {
             return null;

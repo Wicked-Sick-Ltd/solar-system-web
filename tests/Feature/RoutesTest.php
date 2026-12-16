@@ -152,6 +152,24 @@ it('does not 404 a detail page when the backend is down', function () {
         ->assertSee('unavailable');
 });
 
+it('shows the catalogue-down panel when an object request returns 500', function () {
+    fakeSolarStatus(500);
+
+    $this->get('/objects/planet-saturn')
+        ->assertOk()
+        ->assertSee('reach the catalogue')
+        ->assertDontSee('Lost in space');
+});
+
+it('still 404s an object when the catalogue returns 404', function () {
+    fakeSolarStatus(404);
+
+    $this->get('/objects/planet-saturn')
+        ->assertNotFound()
+        ->assertSee('Lost in space')
+        ->assertDontSee('reach the catalogue');
+});
+
 it('ignores array search parameters in the shared header', function () {
     $this->get('/learn?q%5B%5D=Proxima')->assertOk();
 });

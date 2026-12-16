@@ -93,6 +93,25 @@ it('degrades to a status panel when the catalogue is down', function () {
         ->assertSee('temporarily unavailable');
 });
 
+it('shows the catalogue-down panel when the featured object request returns 500', function () {
+    fakeSolarStatus(500);
+
+    $this->get('/today/2026-10-23')
+        ->assertOk()
+        ->assertSee('<meta name="robots" content="noindex, follow">', escape: false)
+        ->assertSee('temporarily unavailable')
+        ->assertDontSee('Lost in space');
+});
+
+it('still 404s a dated permalink when the featured object is a real 404', function () {
+    fakeSolarStatus(404);
+
+    $this->get('/today/2026-10-23')
+        ->assertNotFound()
+        ->assertSee('Lost in space')
+        ->assertDontSee('temporarily unavailable');
+});
+
 it('gives the homepage featured object a dated permalink and share controls', function () {
     $document = todayDocument($this->get('/')->assertOk()->getContent());
     $permalink = url('/today/2026-10-25');
