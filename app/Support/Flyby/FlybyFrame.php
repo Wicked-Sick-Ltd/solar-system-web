@@ -167,35 +167,6 @@ final readonly class FlybyFrame
     }
 
     /**
-     * How far the middle of a trajectory strays from the straight chord
-     * between its endpoints, in kilometres in the ecliptic plane.
-     *
-     * @param  list<VectorSample>  $samples
-     */
-    public static function chordDeviationKm(array $samples): float
-    {
-        if (count($samples) < 3) {
-            return 0.0;
-        }
-        $start = $samples[0];
-        $end = $samples[array_key_last($samples)];
-        $dx = $end->xKm - $start->xKm;
-        $dy = $end->yKm - $start->yKm;
-        $length = hypot($dx, $dy);
-        if ($length < 1.0) {
-            return 0.0;
-        }
-
-        $deviation = 0.0;
-        foreach (array_slice($samples, 1, -1) as $sample) {
-            $distance = abs($dx * ($start->yKm - $sample->yKm) - $dy * ($start->xKm - $sample->xKm)) / $length;
-            $deviation = max($deviation, $distance);
-        }
-
-        return $deviation;
-    }
-
-    /**
      * @param  list<VectorSample>  $samples
      */
     public static function interpolate(array $samples, float $jd): ?VectorSample
