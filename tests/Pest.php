@@ -102,13 +102,15 @@ function fakeSolarDown(): void
  * Reachable catalogue that answers every request with one HTTP status.
  * Http::fake appends stubs, so replace the factory the way other tests do.
  */
-function fakeSolarStatus(int $status): void
+function fakeSolarStatus(int $status, ?string $body = null): void
 {
     config(['cache.default' => 'array']);
     Cache::flush();
 
     Http::swap(new Factory);
-    Http::fake(fn () => Http::response(['detail' => 'unavailable'], $status));
+    Http::fake(fn () => $body === null
+        ? Http::response(['detail' => 'unavailable'], $status)
+        : Http::response($body, $status, ['Content-Type' => 'text/html']));
 }
 
 /**

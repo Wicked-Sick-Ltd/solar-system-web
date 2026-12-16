@@ -107,6 +107,18 @@ it('shows the catalogue-down panel when the featured object request returns 500'
     expect($down->headers->get('Cache-Control'))->toContain('private')->toContain('no-store')->not->toContain('public');
 });
 
+it('shows the catalogue-down panel when the featured object body is not JSON', function () {
+    fakeSolarStatus(200, '<html>not json</html>');
+
+    $down = $this->get('/today/2026-10-23')
+        ->assertOk()
+        ->assertSee('<meta name="robots" content="noindex, follow">', escape: false)
+        ->assertSee('temporarily unavailable')
+        ->assertDontSee('Lost in space');
+
+    expect($down->headers->get('Cache-Control'))->toContain('private')->toContain('no-store')->not->toContain('public');
+});
+
 it('keeps a healthy today permalink edge-cacheable', function () {
     $healthy = $this->get('/today/2026-10-23')->assertOk();
 

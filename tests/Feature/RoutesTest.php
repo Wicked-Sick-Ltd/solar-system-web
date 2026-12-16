@@ -161,6 +161,15 @@ it('shows the catalogue-down panel when an object request returns 500', function
         ->assertDontSee('Lost in space');
 });
 
+it('shows the catalogue-down panel when an object body is not JSON', function () {
+    fakeSolarStatus(200, '<html>not json</html>');
+
+    $this->get('/objects/planet-saturn')
+        ->assertOk()
+        ->assertSee('reach the catalogue')
+        ->assertDontSee('Lost in space');
+});
+
 it('still 404s an object when the catalogue returns 404', function () {
     fakeSolarStatus(404);
 
