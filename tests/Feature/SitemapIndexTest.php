@@ -116,9 +116,17 @@ it('keeps today permalinks when a featured object lookup returns 500', function 
     fakeSolarStatus(500);
 
     $today = $this->get('/sitemaps/today.xml')->assertOk()->getContent();
+    $details = 0;
+    foreach (Http::recorded() as [$request]) {
+        $path = parse_url($request->url(), PHP_URL_PATH) ?? '';
+        if (preg_match('#/objects/.+#', $path)) {
+            $details++;
+        }
+    }
 
     expect($today)->toContain('/today/'.ObjectOfTheDay::FIRST_DATE)
-        ->and($today)->toContain('/today/'.ObjectOfTheDay::today()->format('Y-m-d'));
+        ->and($today)->toContain('/today/'.ObjectOfTheDay::today()->format('Y-m-d'))
+        ->and($details)->toBe(1);
 });
 
 it('still serves the static pages when the catalogue cannot be read', function () {
