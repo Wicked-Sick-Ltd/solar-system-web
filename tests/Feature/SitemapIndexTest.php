@@ -115,20 +115,20 @@ it('samples every child sitemap and resolves every moon and exoplanet url', func
     }
 });
 
-it('keeps a today permalink when that lookup fails and omits a real 404', function () {
-    $missingDay = CarbonImmutable::parse(ObjectOfTheDay::FIRST_DATE, 'UTC');
-    $missingSlug = ObjectOfTheDay::slugFor($missingDay);
-    $failedDay = null;
-    $failedSlug = null;
-    for ($day = $missingDay->addDay(); $day->lte(ObjectOfTheDay::today()); $day = $day->addDay()) {
+it('keeps a today permalink when that lookup fails and omits a later 404', function () {
+    $failedDay = CarbonImmutable::parse(ObjectOfTheDay::FIRST_DATE, 'UTC');
+    $failedSlug = ObjectOfTheDay::slugFor($failedDay);
+    $missingDay = null;
+    $missingSlug = null;
+    for ($day = $failedDay->addDay(); $day->lte(ObjectOfTheDay::today()); $day = $day->addDay()) {
         $slug = ObjectOfTheDay::slugFor($day);
-        if ($slug !== $missingSlug) {
-            $failedDay = $day;
-            $failedSlug = $slug;
+        if ($slug !== $failedSlug) {
+            $missingDay = $day;
+            $missingSlug = $slug;
             break;
         }
     }
-    expect($failedSlug)->toBeString()->and($failedDay)->not->toBeNull();
+    expect($missingSlug)->toBeString()->and($missingDay)->not->toBeNull();
 
     config(['cache.default' => 'array']);
     Cache::flush();
