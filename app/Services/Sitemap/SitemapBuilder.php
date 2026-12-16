@@ -11,7 +11,6 @@ use App\Services\SolarApi\Data\Exoplanet;
 use App\Services\SolarApi\Data\MeteorCatalogue;
 use App\Services\SolarApi\Data\ObjectDetail;
 use App\Services\SolarApi\Exceptions\SolarApiException;
-use App\Services\SolarApi\Exceptions\SolarApiUnavailableException;
 use App\Services\SolarApi\SolarApiClient;
 use App\Support\MeteorShowerPage;
 use App\Support\ObjectOfTheDay;
@@ -262,8 +261,8 @@ final class SitemapBuilder
     /**
      * Dated object-of-the-day permalinks. /today itself redirects, so it is not
      * listed. A date whose featured body is missing from a healthy catalogue
-     * would 404 and is left out. An unreachable catalogue still serves the
-     * page (a degradation panel, not a 404), so those dates stay.
+     * would 404 and is left out. A catalogue error still serves the page (a
+     * degradation panel, not a 404), so those dates stay.
      *
      * @return list<array{loc:string, lastmod:?string, priority:?string}>
      */
@@ -286,14 +285,10 @@ final class SitemapBuilder
             }
             try {
                 $object = $this->api->object($slug);
-            } catch (SolarApiUnavailableException) {
+            } catch (SolarApiException) {
                 // The dated page stays up with a degradation panel, so it is
                 // not a 404. One failure is enough; don't time out on the rest.
                 $unreachable = true;
-
-                continue;
-            } catch (SolarApiException) {
-                $missing[$slug] = true;
 
                 continue;
             }

@@ -40,6 +40,7 @@ final class Today extends Component
             $object = $api->object(ObjectOfTheDay::slugFor($day));
         } catch (SolarApiException) {
             app(Seo::class)->title(__('Object of the day'))->noindex();
+            request()->attributes->set('catalogueDown', true);
 
             return view('livewire.today', $this->viewData($day, null) + ['apiDown' => true]);
         }

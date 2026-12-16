@@ -59,6 +59,7 @@ final class Show extends Component
             $object = $api->object($this->slug);
         } catch (SolarApiException) {
             app(Seo::class)->title(__('Temporarily unavailable'))->noindex();
+            request()->attributes->set('catalogueDown', true);
 
             return view('livewire.objects.show', ['object' => null, 'apiDown' => true]);
         }
