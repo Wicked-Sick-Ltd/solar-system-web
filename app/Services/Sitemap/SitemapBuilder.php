@@ -53,18 +53,18 @@ final class SitemapBuilder
     public function __construct(private SolarApiClient $api) {}
 
     /**
-     * @return array{index:string, children:array<string, string>}
+     * @return array{index:string, children:array<string, string>, complete:bool}
      */
     public function remember(): array
     {
         $cached = Cache::get(self::CACHE_KEY);
-        if (is_array($cached) && is_string($cached['index'] ?? null) && is_array($cached['children'] ?? null) && $cached['children'] !== []) {
-            /** @var array{index:string, children:array<string, string>} $cached */
-            return ['index' => $cached['index'], 'children' => $cached['children']];
+        if (is_array($cached) && is_string($cached['index'] ?? null) && is_array($cached['children'] ?? null) && $cached['children'] !== [] && is_bool($cached['complete'] ?? null)) {
+            /** @var array{index:string, children:array<string, string>, complete:bool} $cached */
+            return $cached;
         }
 
         $built = $this->build();
-        $payload = ['index' => $built['index'], 'children' => $built['children']];
+        $payload = ['index' => $built['index'], 'children' => $built['children'], 'complete' => $built['complete']];
         Cache::put(self::CACHE_KEY, $payload, $built['complete'] ? now()->addDay() : now()->addMinutes(10));
 
         return $payload;
@@ -75,15 +75,16 @@ final class SitemapBuilder
      */
     public function build(): array
     {
-        $complete = true;
         $catalogue = $this->catalogueLastmod();
+        [$today, $todayComplete] = $this->today($catalogue);
+        $complete = $todayComplete;
         $sections = [
             'pages' => $this->pages($catalogue),
             'objects' => [],
             'exoplanets' => [],
             'systems' => [],
             'releases' => [],
-            'today' => $this->today($catalogue),
+            'today' => $today,
             'meteors' => [],
         ];
 
@@ -266,7 +267,7 @@ final class SitemapBuilder
      * serves the page, so that date stays and the other slugs are still
      * checked. An unreachable host stops the probe; those dates stay too.
      *
-     * @return list<array{loc:string, lastmod:?string, priority:?string}>
+     * @return array{0: list<array{loc:string, lastmod:?string, priority:?string}>, 1: bool}
      */
     private function today(?string $lastmod): array
     {
@@ -281,6 +282,7 @@ final class SitemapBuilder
         }
 
         $unreachable = false;
+        $known = true;
         foreach (array_keys($seen) as $slug) {
             if ($unreachable) {
                 break;
@@ -294,7 +296,9 @@ final class SitemapBuilder
                 continue;
             } catch (SolarApiException) {
                 // This lookup failed, but the page shows the panel rather than
-                // a 404. Keep the date and still check the other slugs.
+                // a 404. Keep the date, check the other slugs, and don't cache
+                // the sitemap for a day in case this one later 404s.
+                $known = false;
 
                 continue;
             }
@@ -315,7 +319,7 @@ final class SitemapBuilder
             }
         }
 
-        return $entries;
+        return [$entries, $known];
     }
 
     /**

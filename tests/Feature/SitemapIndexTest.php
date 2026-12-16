@@ -22,7 +22,8 @@ it('publishes a cached sitemap index split by page type', function () {
         ->getContent();
 
     SitemapSchema::assertValid($index, 'siteindex.xsd');
-    expect($index)->toContain('<sitemapindex')
+    expect($this->get('/sitemap.xml')->headers->get('Cache-Control'))->toContain('s-maxage=86400')
+        ->and($index)->toContain('<sitemapindex')
         ->and($index)->not->toContain('<urlset')
         ->and($index)->toContain('<lastmod>2026-10-01T12:00:00Z</lastmod>');
 
@@ -144,15 +145,28 @@ it('keeps a today permalink when that lookup fails and omits a later 404', funct
         if (preg_match('#/objects/(.+)$#', $path, $match)) {
             return Http::response(objectDetail(rawurldecode($match[1])));
         }
+        if (str_contains($path, '/meteor-showers')) {
+            return Http::response(['items' => [], 'count' => 0]);
+        }
+        if (str_contains($path, '/exoplanets')) {
+            return Http::response(['available' => true, 'results' => [], 'has_more' => false]);
+        }
 
         return Http::response(['results' => []]);
     });
 
-    $today = $this->get('/sitemaps/today.xml')->assertOk()->getContent();
+    $response = $this->get('/sitemaps/today.xml')->assertOk();
+    $today = $response->getContent();
 
     expect($failedDay)->not->toBeNull()
         ->and($today)->toContain('/today/'.$failedDay->format('Y-m-d'))
-        ->and($today)->not->toContain('/today/'.$missingDay->format('Y-m-d'));
+        ->and($today)->not->toContain('/today/'.$missingDay->format('Y-m-d'))
+        ->and($response->headers->get('Cache-Control'))->toContain('max-age=600')->toContain('s-maxage=600')->not->toContain('86400');
+
+    $sent = count(Http::recorded());
+    $this->travel(11)->minutes();
+    $this->get('/sitemaps/today.xml')->assertOk();
+    expect(count(Http::recorded()))->toBeGreaterThan($sent);
 });
 
 it('still serves the static pages when the catalogue cannot be read', function () {
