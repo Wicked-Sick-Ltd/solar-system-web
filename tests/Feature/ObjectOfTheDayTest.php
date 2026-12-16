@@ -104,7 +104,8 @@ it('shows the catalogue-down panel when the featured object request returns 500'
         ->assertSee('temporarily unavailable')
         ->assertDontSee('Lost in space');
 
-    expect($down->headers->get('Cache-Control'))->toContain('private')->toContain('no-store')->not->toContain('public');
+    expect($down->headers->get('Cache-Control'))->toContain('private')->toContain('no-store')->not->toContain('public')
+        ->and($down->headers->getCookies())->toBe([]);
 });
 
 it('shows the catalogue-down panel when the featured object body is not JSON', function () {
