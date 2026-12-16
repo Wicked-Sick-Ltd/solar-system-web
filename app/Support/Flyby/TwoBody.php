@@ -23,8 +23,6 @@ final class TwoBody
 
     public const float EARTH_RADIUS_KM = 6378.137;
 
-    public const float MOON_RADIUS_KM = 1737.4;
-
     public static function earth(): OrbitalElements
     {
         return OrbitalElements::fromArray([

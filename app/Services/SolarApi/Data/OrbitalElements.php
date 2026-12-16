@@ -17,7 +17,6 @@ final readonly class OrbitalElements
         public ?string $epoch,
         public ?float $epochJd,
         public ?string $frame,
-        public ?string $centre,
         public ?float $semiMajorAxisAu,
         public ?float $eccentricity,
         public ?float $inclinationDeg,
@@ -31,7 +30,6 @@ final readonly class OrbitalElements
         public ?string $orbitClassCode = null,
         public ?string $orbitClassName = null,
         public ?float $moidAu = null,
-        public ?float $moidJupiterAu = null,
         public ?float $tisserandJupiter = null,
         public ?int $conditionCode = null,
         public ?float $dataArcDays = null,
@@ -51,7 +49,6 @@ final readonly class OrbitalElements
             epoch: self::str($d, 'epoch'),
             epochJd: self::float($d, 'epoch_jd'),
             frame: self::str($d, 'frame'),
-            centre: self::str($d, 'centre'),
             semiMajorAxisAu: self::float($d, 'semi_major_axis_au'),
             eccentricity: self::float($d, 'eccentricity'),
             inclinationDeg: self::float($d, 'inclination_deg'),
@@ -65,7 +62,6 @@ final readonly class OrbitalElements
             orbitClassCode: self::str($d, 'orbit_class_code'),
             orbitClassName: self::str($d, 'orbit_class_name'),
             moidAu: self::float($d, 'moid_au'),
-            moidJupiterAu: self::float($d, 'moid_jupiter_au'),
             tisserandJupiter: self::float($d, 'tisserand_jupiter'),
             conditionCode: self::int($d, 'condition_code'),
             dataArcDays: self::float($d, 'data_arc_days'),
@@ -88,7 +84,6 @@ final readonly class OrbitalElements
             || $this->perihelionAu !== null;
     }
 
-    /** Enough elements present to compute a position via /positions? */
     /** Plain-English reading of the MPC uncertainty parameter U (0 best … 9 worst). */
     public function conditionReading(): ?string
     {
