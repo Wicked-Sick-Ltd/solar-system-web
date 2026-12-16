@@ -53,19 +53,20 @@ final class SitemapBuilder
     public function __construct(private SolarApiClient $api) {}
 
     /**
-     * @return array{index:string, children:array<string, string>, complete:bool}
+     * @return array{index:string, children:array<string, string>, complete:bool, expires_at:int}
      */
     public function remember(): array
     {
         $cached = Cache::get(self::CACHE_KEY);
-        if (is_array($cached) && is_string($cached['index'] ?? null) && is_array($cached['children'] ?? null) && $cached['children'] !== [] && is_bool($cached['complete'] ?? null)) {
-            /** @var array{index:string, children:array<string, string>, complete:bool} $cached */
+        if (is_array($cached) && is_string($cached['index'] ?? null) && is_array($cached['children'] ?? null) && $cached['children'] !== [] && is_bool($cached['complete'] ?? null) && is_int($cached['expires_at'] ?? null)) {
+            /** @var array{index:string, children:array<string, string>, complete:bool, expires_at:int} $cached */
             return $cached;
         }
 
         $built = $this->build();
-        $payload = ['index' => $built['index'], 'children' => $built['children'], 'complete' => $built['complete']];
-        Cache::put(self::CACHE_KEY, $payload, $built['complete'] ? now()->addDay() : now()->addMinutes(10));
+        $expiresAt = ($built['complete'] ? now()->addDay() : now()->addMinutes(10))->getTimestamp();
+        $payload = ['index' => $built['index'], 'children' => $built['children'], 'complete' => $built['complete'], 'expires_at' => $expiresAt];
+        Cache::put(self::CACHE_KEY, $payload, $expiresAt - now()->getTimestamp());
 
         return $payload;
     }

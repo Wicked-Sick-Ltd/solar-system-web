@@ -158,16 +158,30 @@ it('keeps a today permalink when that lookup fails and omits a later 404', funct
     $response = $this->get('/sitemaps/today.xml')->assertOk();
     $today = $response->getContent();
 
+    $firstAge = sitemapSharedMaxAge((string) $response->headers->get('Cache-Control'));
+
     expect($failedDay)->not->toBeNull()
         ->and($today)->toContain('/today/'.$failedDay->format('Y-m-d'))
         ->and($today)->not->toContain('/today/'.$missingDay->format('Y-m-d'))
-        ->and($response->headers->get('Cache-Control'))->toContain('max-age=600')->toContain('s-maxage=600')->not->toContain('86400');
+        ->and($firstAge)->toBeLessThanOrEqual(600)->toBeGreaterThan(540);
 
     $sent = count(Http::recorded());
-    $this->travel(11)->minutes();
+    $this->travel(9)->minutes();
+    $cached = $this->get('/sitemaps/today.xml')->assertOk();
+    expect(count(Http::recorded()))->toBe($sent)
+        ->and(sitemapSharedMaxAge((string) $cached->headers->get('Cache-Control')))->toBeLessThanOrEqual(60)->toBeGreaterThan(0);
+
+    $this->travel(3)->minutes();
     $this->get('/sitemaps/today.xml')->assertOk();
     expect(count(Http::recorded()))->toBeGreaterThan($sent);
 });
+
+function sitemapSharedMaxAge(string $header): int
+{
+    preg_match('/s-maxage=(\d+)/', $header, $match);
+
+    return (int) ($match[1] ?? -1);
+}
 
 it('still serves the static pages when the catalogue cannot be read', function () {
     fakeSolarDown();
