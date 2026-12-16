@@ -11,7 +11,6 @@ use App\Services\SolarApi\Data\Exoplanet;
 use App\Services\SolarApi\Data\MeteorCatalogue;
 use App\Services\SolarApi\Data\ObjectDetail;
 use App\Services\SolarApi\Exceptions\SolarApiException;
-use App\Services\SolarApi\Exceptions\SolarApiUnavailableException;
 use App\Services\SolarApi\SolarApiClient;
 use App\Support\MeteorShowerPage;
 use App\Support\ObjectOfTheDay;
@@ -53,20 +52,19 @@ final class SitemapBuilder
     public function __construct(private SolarApiClient $api) {}
 
     /**
-     * @return array{index:string, children:array<string, string>, complete:bool, expires_at:int}
+     * @return array{index:string, children:array<string, string>}
      */
     public function remember(): array
     {
         $cached = Cache::get(self::CACHE_KEY);
-        if (is_array($cached) && is_string($cached['index'] ?? null) && is_array($cached['children'] ?? null) && $cached['children'] !== [] && is_bool($cached['complete'] ?? null) && is_int($cached['expires_at'] ?? null)) {
-            /** @var array{index:string, children:array<string, string>, complete:bool, expires_at:int} $cached */
-            return $cached;
+        if (is_array($cached) && is_string($cached['index'] ?? null) && is_array($cached['children'] ?? null) && $cached['children'] !== []) {
+            /** @var array{index:string, children:array<string, string>} $cached */
+            return ['index' => $cached['index'], 'children' => $cached['children']];
         }
 
         $built = $this->build();
-        $expiresAt = ($built['complete'] ? now()->addDay() : now()->addMinutes(10))->getTimestamp();
-        $payload = ['index' => $built['index'], 'children' => $built['children'], 'complete' => $built['complete'], 'expires_at' => $expiresAt];
-        Cache::put(self::CACHE_KEY, $payload, $expiresAt - now()->getTimestamp());
+        $payload = ['index' => $built['index'], 'children' => $built['children']];
+        Cache::put(self::CACHE_KEY, $payload, $built['complete'] ? now()->addDay() : now()->addMinutes(10));
 
         return $payload;
     }
@@ -76,16 +74,15 @@ final class SitemapBuilder
      */
     public function build(): array
     {
+        $complete = true;
         $catalogue = $this->catalogueLastmod();
-        [$today, $todayComplete] = $this->today($catalogue);
-        $complete = $todayComplete;
         $sections = [
             'pages' => $this->pages($catalogue),
             'objects' => [],
             'exoplanets' => [],
             'systems' => [],
             'releases' => [],
-            'today' => $today,
+            'today' => $this->today($catalogue),
             'meteors' => [],
         ];
 
@@ -264,11 +261,10 @@ final class SitemapBuilder
     /**
      * Dated object-of-the-day permalinks. /today itself redirects, so it is not
      * listed. A date whose featured body is missing from a healthy catalogue
-     * would 404 and is left out. A failed lookup on a reached host still
-     * serves the page, so that date stays and the other slugs are still
-     * checked. An unreachable host stops the probe; those dates stay too.
+     * would 404 and is left out. A catalogue error still serves the page
+     * (a degradation panel, not a 404), so those dates stay.
      *
-     * @return array{0: list<array{loc:string, lastmod:?string, priority:?string}>, 1: bool}
+     * @return list<array{loc:string, lastmod:?string, priority:?string}>
      */
     private function today(?string $lastmod): array
     {
@@ -283,23 +279,16 @@ final class SitemapBuilder
         }
 
         $unreachable = false;
-        $known = true;
         foreach (array_keys($seen) as $slug) {
             if ($unreachable) {
                 break;
             }
             try {
                 $object = $this->api->object($slug);
-            } catch (SolarApiUnavailableException) {
-                // The host cannot be reached. Further lookups would only time out.
-                $unreachable = true;
-
-                continue;
             } catch (SolarApiException) {
-                // This lookup failed, but the page shows the panel rather than
-                // a 404. Keep the date, check the other slugs, and don't cache
-                // the sitemap for a day in case this one later 404s.
-                $known = false;
+                // The dated page stays up with a degradation panel, so it is
+                // not a 404. One failure is enough; don't time out on the rest.
+                $unreachable = true;
 
                 continue;
             }
@@ -320,7 +309,7 @@ final class SitemapBuilder
             }
         }
 
-        return [$entries, $known];
+        return $entries;
     }
 
     /**

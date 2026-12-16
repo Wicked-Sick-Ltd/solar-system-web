@@ -16,32 +16,22 @@ final class SitemapController extends Controller
 {
     public function index(SitemapBuilder $sitemap): Response
     {
-        $documents = $sitemap->remember();
-
-        return $this->xml($documents['index'], $documents['complete'], $documents['expires_at']);
+        return $this->xml($sitemap->remember()['index']);
     }
 
     public function child(string $name, SitemapBuilder $sitemap): Response
     {
-        $documents = $sitemap->remember();
-        $xml = $documents['children'][$name] ?? null;
+        $xml = $sitemap->remember()['children'][$name] ?? null;
         abort_if(! is_string($xml), 404);
 
-        return $this->xml($xml, $documents['complete'], $documents['expires_at']);
+        return $this->xml($xml);
     }
 
-    private function xml(string $xml, bool $complete, int $expiresAt): Response
+    private function xml(string $xml): Response
     {
-        if ($complete) {
-            $control = 'public, max-age=3600, s-maxage=86400';
-        } else {
-            $remaining = max(0, $expiresAt - now()->getTimestamp());
-            $control = 'public, max-age='.$remaining.', s-maxage='.$remaining;
-        }
-
         return response($xml)->withHeaders([
             'Content-Type' => 'application/xml; charset=UTF-8',
-            'Cache-Control' => $control,
+            'Cache-Control' => 'public, max-age=3600, s-maxage=86400',
         ]);
     }
 }

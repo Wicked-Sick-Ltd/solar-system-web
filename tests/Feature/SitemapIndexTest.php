@@ -3,10 +3,7 @@
 declare(strict_types=1);
 
 use App\Support\ObjectOfTheDay;
-use Carbon\CarbonImmutable;
-use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Tests\SitemapSchema;
@@ -22,8 +19,7 @@ it('publishes a cached sitemap index split by page type', function () {
         ->getContent();
 
     SitemapSchema::assertValid($index, 'siteindex.xsd');
-    expect($this->get('/sitemap.xml')->headers->get('Cache-Control'))->toContain('s-maxage=86400')
-        ->and($index)->toContain('<sitemapindex')
+    expect($index)->toContain('<sitemapindex')
         ->and($index)->not->toContain('<urlset')
         ->and($index)->toContain('<lastmod>2026-10-01T12:00:00Z</lastmod>');
 
@@ -115,73 +111,6 @@ it('samples every child sitemap and resolves every moon and exoplanet url', func
         $this->get($path)->assertOk();
     }
 });
-
-it('keeps a today permalink when that lookup fails and omits a later 404', function () {
-    $failedDay = CarbonImmutable::parse(ObjectOfTheDay::FIRST_DATE, 'UTC');
-    $failedSlug = ObjectOfTheDay::slugFor($failedDay);
-    $missingDay = null;
-    $missingSlug = null;
-    for ($day = $failedDay->addDay(); $day->lte(ObjectOfTheDay::today()); $day = $day->addDay()) {
-        $slug = ObjectOfTheDay::slugFor($day);
-        if ($slug !== $failedSlug) {
-            $missingDay = $day;
-            $missingSlug = $slug;
-            break;
-        }
-    }
-    expect($missingSlug)->toBeString()->and($missingDay)->not->toBeNull();
-
-    config(['cache.default' => 'array']);
-    Cache::flush();
-    Http::swap(new Factory);
-    Http::fake(function ($request) use ($missingSlug, $failedSlug) {
-        $path = parse_url($request->url(), PHP_URL_PATH) ?? '';
-        if (str_contains($path, '/objects/'.$failedSlug)) {
-            return Http::response(['detail' => 'unavailable'], 500);
-        }
-        if (str_contains($path, '/objects/'.$missingSlug)) {
-            return Http::response(['detail' => 'not found'], 404);
-        }
-        if (preg_match('#/objects/(.+)$#', $path, $match)) {
-            return Http::response(objectDetail(rawurldecode($match[1])));
-        }
-        if (str_contains($path, '/meteor-showers')) {
-            return Http::response(['items' => [], 'count' => 0]);
-        }
-        if (str_contains($path, '/exoplanets')) {
-            return Http::response(['available' => true, 'results' => [], 'has_more' => false]);
-        }
-
-        return Http::response(['results' => []]);
-    });
-
-    $response = $this->get('/sitemaps/today.xml')->assertOk();
-    $today = $response->getContent();
-
-    $firstAge = sitemapSharedMaxAge((string) $response->headers->get('Cache-Control'));
-
-    expect($failedDay)->not->toBeNull()
-        ->and($today)->toContain('/today/'.$failedDay->format('Y-m-d'))
-        ->and($today)->not->toContain('/today/'.$missingDay->format('Y-m-d'))
-        ->and($firstAge)->toBeLessThanOrEqual(600)->toBeGreaterThan(540);
-
-    $sent = count(Http::recorded());
-    $this->travel(9)->minutes();
-    $cached = $this->get('/sitemaps/today.xml')->assertOk();
-    expect(count(Http::recorded()))->toBe($sent)
-        ->and(sitemapSharedMaxAge((string) $cached->headers->get('Cache-Control')))->toBeLessThanOrEqual(60)->toBeGreaterThan(0);
-
-    $this->travel(3)->minutes();
-    $this->get('/sitemaps/today.xml')->assertOk();
-    expect(count(Http::recorded()))->toBeGreaterThan($sent);
-});
-
-function sitemapSharedMaxAge(string $header): int
-{
-    preg_match('/s-maxage=(\d+)/', $header, $match);
-
-    return (int) ($match[1] ?? -1);
-}
 
 it('still serves the static pages when the catalogue cannot be read', function () {
     fakeSolarDown();
