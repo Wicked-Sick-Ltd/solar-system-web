@@ -112,6 +112,15 @@ it('samples every child sitemap and resolves every moon and exoplanet url', func
     }
 });
 
+it('keeps today permalinks when a featured object lookup returns 500', function () {
+    fakeSolarStatus(500);
+
+    $today = $this->get('/sitemaps/today.xml')->assertOk()->getContent();
+
+    expect($today)->toContain('/today/'.ObjectOfTheDay::FIRST_DATE)
+        ->and($today)->toContain('/today/'.ObjectOfTheDay::today()->format('Y-m-d'));
+});
+
 it('still serves the static pages when the catalogue cannot be read', function () {
     fakeSolarDown();
 
