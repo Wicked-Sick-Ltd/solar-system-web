@@ -17,7 +17,6 @@
             <a href="{{ $previousUrl }}" rel="prev" wire:navigate
                class="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium"
                style="border-color: var(--border); color: var(--text);">← {{ __('Previous') }}</a>
-        @elseif (false)
         @endif
     @else
         <span></span>
@@ -26,12 +25,9 @@
     <span class="text-sm tabular-nums" style="color: var(--muted);">{{ __('Page :n', ['n' => $page]) }}</span>
 
     @if ($results->hasMore && $nextUrl)
-        @if ($nextUrl)
             <a href="{{ $nextUrl }}" rel="next" wire:navigate
                class="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium"
                style="border-color: var(--border); color: var(--text);">{{ __('Next') }} →</a>
-        @else
-        @endif
     @else
         <span></span>
     @endif
