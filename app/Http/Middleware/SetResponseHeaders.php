@@ -52,6 +52,11 @@ final class SetResponseHeaders
             $response->headers->set('Referrer-Policy', 'no-referrer');
         } elseif ($request->user() !== null || $request->cookies->count() > 0 || $request->headers->has('Authorization')) {
             $response->headers->set('Cache-Control', 'private, no-store');
+        } elseif ($request->attributes->get('catalogueDown') === true) {
+            // Drop the same session cookie a healthy cacheable page drops, then
+            // keep the panel itself out of a shared cache.
+            $this->makeCacheable($request, $response);
+            $response->headers->set('Cache-Control', 'private, no-store');
         } else {
             $this->makeCacheable($request, $response);
         }

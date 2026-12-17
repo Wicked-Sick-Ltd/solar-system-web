@@ -6,7 +6,6 @@ namespace App\Livewire;
 
 use App\Services\SolarApi\Data\ObjectDetail;
 use App\Services\SolarApi\Exceptions\SolarApiException;
-use App\Services\SolarApi\Exceptions\SolarApiUnavailableException;
 use App\Services\SolarApi\SolarApiClient;
 use App\Support\Links;
 use App\Support\ObjectHighlights;
@@ -39,12 +38,11 @@ final class Today extends Component
 
         try {
             $object = $api->object(ObjectOfTheDay::slugFor($day));
-        } catch (SolarApiUnavailableException) {
+        } catch (SolarApiException) {
             app(Seo::class)->title(__('Object of the day'))->noindex();
+            request()->attributes->set('catalogueDown', true);
 
             return view('livewire.today', $this->viewData($day, null) + ['apiDown' => true]);
-        } catch (SolarApiException) {
-            $object = null;
         }
 
         if (! $object instanceof ObjectDetail) {
