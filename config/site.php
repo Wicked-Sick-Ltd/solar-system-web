@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Branding and editorial constants for the public site. Kept out of code so the
- * wordmark, palette and external links can move without touching Blade.
+ * wordmark and external links can move without touching Blade.
  */
 return [
     // Public branding is independent of APP_NAME, which also namespaces sessions/cache.
@@ -15,10 +15,6 @@ return [
     'description' => 'Explore our solar system, exoplanets and their place in the galaxy. '
         .'Free astronomical data, interactive maps and observing tools for curious '
         .'minds, classrooms and researchers.',
-
-    // Accent palette (also mirrored in resources/css/app.css @theme).
-    'accent' => '#E0B872', // amber — highlights
-    'link' => '#7AB8FF',   // cool blue — links / active states
 
     // External references surfaced in the footer and the /about + /api pages.
     'backend_repo' => 'https://github.com/Wicked-Sick-Ltd/solar-system-db',

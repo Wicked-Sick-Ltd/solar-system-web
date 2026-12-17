@@ -113,7 +113,6 @@ def fetch_stats(api_base: str) -> dict:
         "N_ASTEROIDS": f"{by_type.get('asteroid', 0):,}",
         "N_COMETS": f"{by_type.get('comet', 0):,}",
         "N_TNOS": f"{tnos:,}",
-        "N_TOTAL_M": f"{data.get('total_objects', 0) / 1e6:.2f}".rstrip("0").rstrip("."),
     }
 
 

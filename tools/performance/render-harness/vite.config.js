@@ -1,13 +1,21 @@
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const hash = name => createHash('sha256').update(readFileSync(root + name)).digest('hex');
+const rendererRevision = () => {
+    try {
+        return execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+    } catch {
+        return null;
+    }
+};
 const source = 'resources/js/galaxy-renderer.js';
 export default defineConfig({
     root: root + 'tools/performance/render-harness', base: './',
-    define: { __HARNESS_IDENTITY__: JSON.stringify(Object.fromEntries([
+    define: { __EXPECTED_RENDERER_REVISION__: JSON.stringify(rendererRevision()), __HARNESS_IDENTITY__: JSON.stringify(Object.fromEntries([
         source, 'resources/js/galaxy-data.js', 'package-lock.json',
         'tools/performance/render-harness/metrics.js', 'tools/performance/render-harness/main.js',
         'tools/performance/render-harness/vite.config.js',

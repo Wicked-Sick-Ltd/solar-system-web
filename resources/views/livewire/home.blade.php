@@ -1,6 +1,6 @@
 @php use App\Support\Format; @endphp
 <div>
-    {{-- Hero --}}
+    
     <section class="pt-6">
         <p class="mb-3 text-xs font-semibold uppercase tracking-[0.16em]" style="color: var(--accent);">
             {{ config('site.tagline') }}
@@ -31,7 +31,7 @@
         <a class="surface p-5" href="{{ route('api') }}"><strong class="block">{{ __('Use the data') }}</strong><span class="mt-2 block text-sm" style="color: var(--muted)">{{ __('Follow sources or build something new.') }}</span></a>
     </nav>
 
-    {{-- Featured object today --}}
+    
     @if ($featured)
         <section class="mt-14" aria-labelledby="featured-heading">
             <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
@@ -89,7 +89,7 @@
 
     <livewire:next-close-approach />
 
-    {{-- Stats strip --}}
+    
     <section class="mt-12" aria-label="{{ __('Catalogue statistics') }}">
         @if ($apiDown || ! $stats)
             <x-api-down :section="__('Live catalogue counts')" />
@@ -123,7 +123,7 @@
         @endif
     </section>
 
-    {{-- Quick-browse sections --}}
+    
     <section class="mt-14" aria-labelledby="browse-heading">
         <h2 id="browse-heading" class="mb-4 text-sm font-semibold uppercase tracking-[0.16em]" style="color: var(--accent);">
             {{ __('Browse by kind') }}

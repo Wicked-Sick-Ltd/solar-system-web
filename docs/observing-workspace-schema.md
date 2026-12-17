@@ -48,10 +48,9 @@ the zenith; it is never silently reduced to a lower altitude.
 Values between points use linear circular interpolation, including the segment
 across north. Two points are valid but coarse; an interval with few measurements
 can miss obstacles. All masks are user-entered, not a terrain database or a
-survey claimed by this application. The local geometry helper
-`minimumAltitudeAt(site, azimuth)` takes the maximum of the independent
-baseline and interpolated mask. Its `horizonKnown` flag distinguishes a missing
-mask from an entered zero-degree horizon.
+survey claimed by this application. The night planner's required minimum in a
+direction is the higher of the independent site baseline and the interpolated
+mask altitude. An unknown mask leaves that required minimum at the baseline.
 
 The night planner accepts the full 0–90° baseline. Its explicit Copy this site
 into the form action copies rounded coordinates, timezone, baseline and terrain;

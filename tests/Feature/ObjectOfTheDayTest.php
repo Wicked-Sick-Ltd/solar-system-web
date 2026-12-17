@@ -87,10 +87,52 @@ it('404s for dates that are not valid permalinks', function (string $date) {
 it('degrades to a status panel when the catalogue is down', function () {
     fakeSolarDown();
 
-    $this->get('/today/2026-10-23')
+    $down = $this->get('/today/2026-10-23')
         ->assertOk()
         ->assertSee('<meta name="robots" content="noindex, follow">', escape: false)
         ->assertSee('temporarily unavailable');
+
+    expect($down->headers->get('Cache-Control'))->toContain('private')->toContain('no-store')->not->toContain('public');
+});
+
+it('shows the catalogue-down panel when the featured object request returns 500', function () {
+    fakeSolarStatus(500);
+
+    $down = $this->get('/today/2026-10-23')
+        ->assertOk()
+        ->assertSee('<meta name="robots" content="noindex, follow">', escape: false)
+        ->assertSee('temporarily unavailable')
+        ->assertDontSee('Lost in space');
+
+    expect($down->headers->get('Cache-Control'))->toContain('private')->toContain('no-store')->not->toContain('public')
+        ->and($down->headers->getCookies())->toBe([]);
+});
+
+it('shows the catalogue-down panel when the featured object body is not JSON', function () {
+    fakeSolarStatus(200, '<html>not json</html>');
+
+    $down = $this->get('/today/2026-10-23')
+        ->assertOk()
+        ->assertSee('<meta name="robots" content="noindex, follow">', escape: false)
+        ->assertSee('temporarily unavailable')
+        ->assertDontSee('Lost in space');
+
+    expect($down->headers->get('Cache-Control'))->toContain('private')->toContain('no-store')->not->toContain('public');
+});
+
+it('keeps a healthy today permalink edge-cacheable', function () {
+    $healthy = $this->get('/today/2026-10-23')->assertOk();
+
+    expect($healthy->headers->get('Cache-Control'))->toContain('public')->toContain('s-maxage=60')->not->toContain('no-store');
+});
+
+it('still 404s a dated permalink when the featured object is a real 404', function () {
+    fakeSolarStatus(404);
+
+    $this->get('/today/2026-10-23')
+        ->assertNotFound()
+        ->assertSee('Lost in space')
+        ->assertDontSee('temporarily unavailable');
 });
 
 it('gives the homepage featured object a dated permalink and share controls', function () {

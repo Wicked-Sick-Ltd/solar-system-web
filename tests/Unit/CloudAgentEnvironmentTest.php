@@ -182,7 +182,7 @@ it('keeps a download whose digest matches the pin', function () {
 
 it('checks the composer installer before executing it', function () {
     $install = file_get_contents(base_path('.cursor/install.sh'));
-    $pin = 'c8b085408188070d5f52bcfe4ecfbee5f727afa458b2573b8eaaf77b3419b0bf2768dc67c86944da1544f06fa544fd47';
+    $pin = 'c8c37e2f8c0204c6b378c28a7894181507c6fd0d4b2d84eea3afa2c0d53b5da2443a7b202cc6134ae01e73d1a32b93a4';
 
     expect($install)->toContain('COMPOSER_INSTALLER_SHA384="'.$pin.'"');
 

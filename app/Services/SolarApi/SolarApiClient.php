@@ -475,22 +475,10 @@ class SolarApiClient
     // Positions
     // ------------------------------------------------------------------
 
-    /** Heliocentric position for a date (ISO 8601). Null when no elements / not found. */
-    public function position(string $idOrName, string $date): ?Position
-    {
-        $data = $this->cachedGet(
-            '/positions/'.$this->encodePath($idOrName),
-            ['date' => $date],
-            $this->ttl['positions'],
-        );
-
-        return is_array($data) ? Position::fromArray($data) : null;
-    }
-
     /**
      * Where an object appears in Earth's sky. With a lat/lon the response also
      * carries the observer's view (alt/az, rise/set). Null on 404 so the page
-     * section simply doesn't render (e.g. before the backend deploys /sky).
+     * section simply doesn't render.
      *
      * Times and coordinates are rounded so the short cache actually hits:
      * geocentric calls to the hour, observer calls to 5 minutes and 0.01°.

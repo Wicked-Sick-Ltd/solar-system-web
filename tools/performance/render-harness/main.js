@@ -9,7 +9,7 @@ const hosts = Array.from({ length: 5000 }, (_, i) => {
 });
 const fixtureHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(hosts))))].map(b => b.toString(16).padStart(2, '0')).join('');
 let dispose = null, updateTimer = null;
-const report = () => ({ schema: 1, expectedRendererRevision: '44b66f4', hashes: __HARNESS_IDENTITY__, fixtureSha256: fixtureHash,
+const report = () => ({ schema: 1, expectedRendererRevision: __EXPECTED_RENDERER_REVISION__, hashes: __HARNESS_IDENTITY__, fixtureSha256: fixtureHash,
     fixtureRows: hosts.length, browser: navigator.userAgent, devicePixelRatio, mapCssPixels: { width: document.querySelector('[data-viewport]').clientWidth, height: document.querySelector('[data-viewport]').clientHeight },
     definitions: { cpuCallMs: 'Synchronous renderer.render call only; excludes timer-query setup and report update; not frame presentation.', gpuMs: 'TIME_ELAPSED_EXT nanoseconds / 1e6 only when non-disjoint available query; unknown is null.', memory: 'Three renderer.info counts, not bytes, heap/GPU allocation or physical reclaim proof.' }, ...metrics.snapshot() });
 function show() { updateTimer = null; document.querySelector('#measurements').textContent = JSON.stringify(report(), null, 2); }
