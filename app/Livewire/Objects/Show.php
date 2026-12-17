@@ -8,7 +8,6 @@ use App\Services\CloseApproachFlyby;
 use App\Services\SolarApi\Data\ObjectDetail;
 use App\Services\SolarApi\Data\ObjectSummary;
 use App\Services\SolarApi\Exceptions\SolarApiException;
-use App\Services\SolarApi\Exceptions\SolarApiUnavailableException;
 use App\Services\SolarApi\SolarApiClient;
 use App\Support\Format;
 use App\Support\Seo;
@@ -55,16 +54,14 @@ final class Show extends Component
 
     public function render(SolarApiClient $api): View
     {
-        // Resolve the object. A genuine miss is a 404; an unreachable backend
-        // is a degradation panel, not a 404.
+        // A null from the client is a real 404. Any catalogue error renders the degradation panel.
         try {
             $object = $api->object($this->slug);
-        } catch (SolarApiUnavailableException) {
+        } catch (SolarApiException) {
             app(Seo::class)->title(__('Temporarily unavailable'))->noindex();
+            request()->attributes->set('catalogueDown', true);
 
             return view('livewire.objects.show', ['object' => null, 'apiDown' => true]);
-        } catch (SolarApiException) {
-            $object = null;
         }
 
         if (! $object instanceof ObjectDetail) {
