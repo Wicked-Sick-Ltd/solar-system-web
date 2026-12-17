@@ -68,10 +68,8 @@ class SolarApiClient
             $query['active_on'] = $activeOn;
         }
         $data = $this->cachedGet('/meteor-showers', $query, $this->ttl['catalog']);
-        if (! is_array($data) || ! isset($data['items'], $data['count']) || ! is_array($data['items'])
-            || ! array_is_list($data['items']) || ! is_int($data['count']) || $data['count'] !== count($data['items'])) {
-            throw new SolarApiException('Meteor shower catalogue is unavailable on this backend.');
-        }
+        throw_if(! is_array($data) || ! isset($data['items'], $data['count']) || ! is_array($data['items'])
+            || ! array_is_list($data['items']) || ! is_int($data['count']) || $data['count'] !== count($data['items']), SolarApiException::class, 'Meteor shower catalogue is unavailable on this backend.');
 
         return MeteorCatalogue::fromRows($this->validatedMeteorRows($data['items']));
     }
@@ -82,18 +80,14 @@ class SolarApiClient
         if ($data === null) {
             return null;
         }
-        if (! is_int($data['iau_no'] ?? null) || $data['iau_no'] < 0
+        throw_if(! is_int($data['iau_no'] ?? null) || $data['iau_no'] < 0
             || ! is_string($data['code'] ?? null) || trim($data['code']) === ''
             || ! is_string($data['name'] ?? null) || trim($data['name']) === ''
-            || ! is_array($data['parameter_sets'] ?? null) || ! array_is_list($data['parameter_sets'])) {
-            throw new SolarApiException('Meteor shower detail is unavailable on this backend.');
-        }
+            || ! is_array($data['parameter_sets'] ?? null) || ! array_is_list($data['parameter_sets']), SolarApiException::class, 'Meteor shower detail is unavailable on this backend.');
 
         $data['parameter_sets'] = $this->validatedMeteorRows($data['parameter_sets']);
         foreach ($data['parameter_sets'] as $set) {
-            if ($set['iau_no'] !== $data['iau_no']) {
-                throw new SolarApiException('Meteor shower parameter sets have inconsistent identities.');
-            }
+            throw_if($set['iau_no'] !== $data['iau_no'], SolarApiException::class, 'Meteor shower parameter sets have inconsistent identities.');
         }
 
         return MeteorShower::fromArray($data);
@@ -109,36 +103,24 @@ class SolarApiClient
     private function validatedMeteorRows(array $rows): array
     {
         foreach ($rows as $row) {
-            if (! is_array($row)) {
-                throw new SolarApiException('Malformed meteor shower parameter set.');
-            }
+            throw_unless(is_array($row), SolarApiException::class, 'Malformed meteor shower parameter set.');
             foreach (['iau_no', 'ad_no'] as $field) {
-                if (! is_int($row[$field] ?? null) || $row[$field] < 0) {
-                    throw new SolarApiException('Malformed meteor shower identifier.');
-                }
+                throw_if(! is_int($row[$field] ?? null) || $row[$field] < 0, SolarApiException::class, 'Malformed meteor shower identifier.');
             }
             foreach (['code', 'name'] as $field) {
-                if (! is_string($row[$field] ?? null) || trim($row[$field]) === '') {
-                    throw new SolarApiException('Malformed meteor shower name or code.');
-                }
+                throw_if(! is_string($row[$field] ?? null) || trim($row[$field]) === '', SolarApiException::class, 'Malformed meteor shower name or code.');
             }
             foreach (['status_label', 'activity', 'parent_body', 'parent_object_id', 'shower_group',
                 'technique', 'reference', 'submitted_on', 'source'] as $field) {
-                if (isset($row[$field]) && ! is_string($row[$field])) {
-                    throw new SolarApiException('Malformed meteor shower text field.');
-                }
+                throw_if(isset($row[$field]) && ! is_string($row[$field]), SolarApiException::class, 'Malformed meteor shower text field.');
             }
             foreach (['status_code', 'n_members'] as $field) {
-                if (isset($row[$field]) && ! is_int($row[$field])) {
-                    throw new SolarApiException('Malformed meteor shower integer field.');
-                }
+                throw_if(isset($row[$field]) && ! is_int($row[$field]), SolarApiException::class, 'Malformed meteor shower integer field.');
             }
             foreach (['solar_longitude_deg', 'ra_deg', 'dec_deg', 'dra_deg_per_day', 'ddec_deg_per_day',
                 'vg_km_s', 'a_au', 'q_au', 'e', 'peri_deg', 'node_deg', 'incl_deg'] as $field) {
                 $value = $row[$field] ?? null;
-                if ($value !== null && ((! is_int($value) && ! is_float($value)) || ! is_finite($value))) {
-                    throw new SolarApiException('Malformed meteor shower measurement.');
-                }
+                throw_if($value !== null && ((! is_int($value) && ! is_float($value)) || ! is_finite($value)), SolarApiException::class, 'Malformed meteor shower measurement.');
             }
         }
 
@@ -190,35 +172,23 @@ class SolarApiClient
     /** @return Paginated<Exoplanet> */
     private function exoplanetPage(mixed $data, int $limit, int $offset, bool $overfetched): Paginated
     {
-        if (! is_array($data) || ($data['available'] ?? null) !== true) {
-            throw new SolarApiException('Exoplanet catalogue is not available yet.');
-        }
+        throw_if(! is_array($data) || ($data['available'] ?? null) !== true, SolarApiException::class, 'Exoplanet catalogue is not available yet.');
 
         $rows = $data['results'] ?? null;
-        if (! is_array($rows) || ! array_is_list($rows)) {
-            throw new SolarApiException('Exoplanet catalogue returned an invalid result envelope.');
-        }
+        throw_if(! is_array($rows) || ! array_is_list($rows), SolarApiException::class, 'Exoplanet catalogue returned an invalid result envelope.');
 
         foreach ($rows as $row) {
-            if (! is_array($row)) {
-                throw new SolarApiException('Exoplanet catalogue returned an invalid record.');
-            }
+            throw_unless(is_array($row), SolarApiException::class, 'Exoplanet catalogue returned an invalid record.');
             foreach (['id', 'name', 'host_id'] as $field) {
-                if (! isset($row[$field]) || ! is_string($row[$field]) || trim($row[$field]) === '') {
-                    throw new SolarApiException('Exoplanet catalogue returned an invalid identity.');
-                }
+                throw_if(! isset($row[$field]) || ! is_string($row[$field]) || trim($row[$field]) === '', SolarApiException::class, 'Exoplanet catalogue returned an invalid identity.');
             }
             // Optional scientific values may be absent or null in older data.
             // Validate text before DTO casting so malformed values cannot turn
             // one catalogue failure into a page-level PHP error.
             foreach (['host_name', 'discovery_method', 'mass_provenance', 'retrieved_at'] as $field) {
-                if (isset($row[$field]) && ! is_string($row[$field])) {
-                    throw new SolarApiException('Exoplanet catalogue returned invalid text metadata.');
-                }
+                throw_if(isset($row[$field]) && ! is_string($row[$field]), SolarApiException::class, 'Exoplanet catalogue returned invalid text metadata.');
             }
-            if (isset($row['source_data']) && ! is_array($row['source_data'])) {
-                throw new SolarApiException('Exoplanet catalogue returned invalid measurements.');
-            }
+            throw_if(isset($row['source_data']) && ! is_array($row['source_data']), SolarApiException::class, 'Exoplanet catalogue returned invalid measurements.');
         }
 
         $snapshot = array_key_exists('catalogue_snapshot', $data)
@@ -236,9 +206,7 @@ class SolarApiClient
         } elseif (! is_bool($hasMore)) {
             throw new SolarApiException('Exoplanet catalogue returned an invalid page cursor.');
         }
-        if ($hasMore && $rows === []) {
-            throw new SolarApiException('Exoplanet catalogue returned an empty page with a next page.');
-        }
+        throw_if($hasMore && $rows === [], SolarApiException::class, 'Exoplanet catalogue returned an empty page with a next page.');
 
         return new Paginated(
             array_map(Exoplanet::fromArray(...), $rows),
@@ -275,35 +243,25 @@ class SolarApiClient
     public function galaxyMap(): GalaxyMap
     {
         $d = $this->cachedGet('/galaxy', [], $this->ttl['catalog']);
-        if (! is_array($d) || ($d['available'] ?? null) !== true
+        throw_if(! is_array($d) || ($d['available'] ?? null) !== true
             || ! is_array($d['results'] ?? null) || ! array_is_list($d['results'])
-            || count($d['results']) > 10000) {
-            throw new SolarApiException('Galaxy map is not available yet.');
-        }
-        if ((isset($d['unmapped_hosts']) && (! is_int($d['unmapped_hosts']) || $d['unmapped_hosts'] < 0))
-            || (isset($d['truncated']) && ! is_bool($d['truncated']))) {
-            throw new SolarApiException('Invalid galaxy coverage metadata.');
-        }
+            || count($d['results']) > 10000, SolarApiException::class, 'Galaxy map is not available yet.');
+        throw_if((isset($d['unmapped_hosts']) && (! is_int($d['unmapped_hosts']) || $d['unmapped_hosts'] < 0))
+            || (isset($d['truncated']) && ! is_bool($d['truncated'])), SolarApiException::class, 'Invalid galaxy coverage metadata.');
         $ids = [];
         foreach ($d['results'] as $host) {
-            if (! is_array($host) || ! is_string($host['id'] ?? null) || trim($host['id']) === ''
+            throw_if(! is_array($host) || ! is_string($host['id'] ?? null) || trim($host['id']) === ''
                 || ! is_string($host['name'] ?? null) || trim($host['name']) === ''
-                || isset($ids[$host['id']]) || ! is_int($host['planet_count'] ?? null) || $host['planet_count'] < 0) {
-                throw new SolarApiException('Invalid galaxy host identity.');
-            }
+                || isset($ids[$host['id']]) || ! is_int($host['planet_count'] ?? null) || $host['planet_count'] < 0, SolarApiException::class, 'Invalid galaxy host identity.');
             $ids[$host['id']] = true;
             foreach (['distance_pc', 'x_pc', 'y_pc', 'z_pc', 'galactocentric_x_pc', 'galactocentric_y_pc', 'galactocentric_z_pc'] as $field) {
                 $value = $host[$field] ?? null;
-                if ((! is_float($value) && ! is_int($value)) || ! is_finite((float) $value)
-                    || ($field === 'distance_pc' && $value <= 0)) {
-                    throw new SolarApiException('Invalid galaxy host measurement.');
-                }
+                throw_if((! is_float($value) && ! is_int($value)) || ! is_finite((float) $value)
+                    || ($field === 'distance_pc' && $value <= 0), SolarApiException::class, 'Invalid galaxy host measurement.');
             }
             foreach (['distance_error_plus_pc', 'distance_error_minus_pc'] as $field) {
                 $value = $host[$field] ?? null;
-                if ($value !== null && ((! is_float($value) && ! is_int($value)) || ! is_finite((float) $value))) {
-                    throw new SolarApiException('Invalid galaxy distance uncertainty.');
-                }
+                throw_if($value !== null && ((! is_float($value) && ! is_int($value)) || ! is_finite((float) $value)), SolarApiException::class, 'Invalid galaxy distance uncertainty.');
             }
         }
 
@@ -340,10 +298,8 @@ class SolarApiClient
         }
 
         $data = $this->cachedGet('/objects', $query, $this->ttl['catalog']);
-        if (! is_array($data) || ! isset($data['results']) || ! is_array($data['results'])
-            || ($after !== null && ! array_key_exists('next_after', $data))) {
-            throw new SolarApiException('Object catalogue is not available in this browsing mode.');
-        }
+        throw_if(! is_array($data) || ! isset($data['results']) || ! is_array($data['results'])
+            || ($after !== null && ! array_key_exists('next_after', $data)), SolarApiException::class, 'Object catalogue is not available in this browsing mode.');
         $rows = array_values($data['results']);
         if ($after !== null) {
             $this->assertCursorHonoured($rows, $after);
@@ -462,29 +418,17 @@ class SolarApiClient
             'from' => $from, 'to' => $to, 'body' => 'Earth',
             'max_dist_au' => $maxDistAu, 'limit' => max(1, min($limit, 1000)),
         ], $this->ttl['catalog']);
-        if (! is_array($data) || ! is_array($data['results'] ?? null) || ! array_is_list($data['results'])) {
-            throw new SolarApiException('Close-approach catalogue is unavailable.');
-        }
+        throw_if(! is_array($data) || ! is_array($data['results'] ?? null) || ! array_is_list($data['results']), SolarApiException::class, 'Close-approach catalogue is unavailable.');
         foreach ($data['results'] as $row) {
-            if (! is_array($row)) {
-                throw new SolarApiException('Invalid close-approach record.');
-            }
+            throw_unless(is_array($row), SolarApiException::class, 'Invalid close-approach record.');
             foreach (['object_id', 'body', 'cd_iso'] as $field) {
-                if (! is_string($row[$field] ?? null) || trim($row[$field]) === '') {
-                    throw new SolarApiException('Invalid close-approach identity or date.');
-                }
+                throw_if(! is_string($row[$field] ?? null) || trim($row[$field]) === '', SolarApiException::class, 'Invalid close-approach identity or date.');
             }
-            if (strcasecmp($row['body'], 'Earth') !== 0) {
-                throw new SolarApiException('Close-approach response is for another body.');
-            }
+            throw_if(strcasecmp($row['body'], 'Earth') !== 0, SolarApiException::class, 'Close-approach response is for another body.');
             foreach (['name', 'designation', 't_sigma'] as $field) {
-                if (isset($row[$field]) && ! is_string($row[$field])) {
-                    throw new SolarApiException('Invalid close-approach label.');
-                }
+                throw_if(isset($row[$field]) && ! is_string($row[$field]), SolarApiException::class, 'Invalid close-approach label.');
             }
-            if (trim($row['name'] ?? '') === '' && trim($row['designation'] ?? '') === '') {
-                throw new SolarApiException('Missing close-approach object label.');
-            }
+            throw_if(trim($row['name'] ?? '') === '' && trim($row['designation'] ?? '') === '', SolarApiException::class, 'Missing close-approach object label.');
             // The catalogue exposes UTC timestamps at second precision. Reject
             // impossible dates rather than sorting an invented or missing time.
             try {
@@ -492,14 +436,10 @@ class SolarApiClient
             } catch (Throwable) {
                 $date = null;
             }
-            if (! $date || $date->format('Y-m-d\TH:i:s\Z') !== $row['cd_iso'] || $date->year < 1) {
-                throw new SolarApiException('Invalid close-approach date.');
-            }
+            throw_if(! $date || $date->format('Y-m-d\TH:i:s\Z') !== $row['cd_iso'] || $date->year < 1, SolarApiException::class, 'Invalid close-approach date.');
             foreach (['dist_au', 'dist_min_au', 'dist_max_au', 'v_rel_km_s'] as $field) {
                 $value = $row[$field] ?? null;
-                if ($value !== null && (! is_numeric($value) || ! is_finite((float) $value) || (float) $value < 0)) {
-                    throw new SolarApiException('Invalid close-approach measurement.');
-                }
+                throw_if($value !== null && (! is_numeric($value) || ! is_finite((float) $value) || (float) $value < 0), SolarApiException::class, 'Invalid close-approach measurement.');
             }
         }
 
@@ -526,9 +466,7 @@ class SolarApiClient
         }
 
         $data = $this->cachedGet('/search', ['q' => $query, 'limit' => max(1, min($limit, 100))], $this->ttl['catalog']);
-        if (! is_array($data) || ! isset($data['results']) || ! is_array($data['results'])) {
-            throw new SolarApiException('Solar-system search is not available.');
-        }
+        throw_if(! is_array($data) || ! isset($data['results']) || ! is_array($data['results']), SolarApiException::class, 'Solar-system search is not available.');
 
         return $this->mapResults($data, SearchResult::fromArray(...));
     }
@@ -547,11 +485,9 @@ class SolarApiClient
      */
     public function sky(string $idOrName, ?string $datetime = null, ?float $lat = null, ?float $lon = null): ?SkyPosition
     {
-        if (($lat === null) !== ($lon === null)
+        throw_if(($lat === null) !== ($lon === null)
             || ($lat !== null && (! is_finite($lat) || abs($lat) > 90))
-            || ($lon !== null && (! is_finite($lon) || abs($lon) > 180))) {
-            throw new SolarApiException('Invalid observer coordinates.');
-        }
+            || ($lon !== null && (! is_finite($lon) || abs($lon) > 180)), SolarApiException::class, 'Invalid observer coordinates.');
         $observer = $lat !== null && $lon !== null;
         $when = $datetime !== null
             ? CarbonImmutable::parse($datetime)->utc()
@@ -571,47 +507,31 @@ class SolarApiClient
         if ($data === null) {
             return null;
         }
-        if (! is_array($data) || ! is_string($data['name'] ?? null) || trim($data['name']) === '') {
-            throw new SolarApiException('Invalid sky-position response.');
-        }
+        throw_if(! is_array($data) || ! is_string($data['name'] ?? null) || trim($data['name']) === '', SolarApiException::class, 'Invalid sky-position response.');
         foreach (['input_datetime', 'resolved_from', 'ra_hms', 'dec_dms', 'hemisphere', 'visible_from', 'accuracy_note'] as $field) {
-            if (isset($data[$field]) && ! is_string($data[$field])) {
-                throw new SolarApiException('Invalid sky-position metadata.');
-            }
+            throw_if(isset($data[$field]) && ! is_string($data[$field]), SolarApiException::class, 'Invalid sky-position metadata.');
         }
         foreach (['ra_deg' => [0, 360], 'dec_deg' => [-90, 90], 'elongation_deg' => [0, 180],
             'distance_from_earth_au' => [0, PHP_FLOAT_MAX], 'distance_from_sun_au' => [0, PHP_FLOAT_MAX]] as $field => [$min, $max]) {
             $value = $data[$field] ?? null;
-            if ($value !== null && (! is_numeric($value) || ! is_finite((float) $value) || (float) $value < $min || (float) $value > $max)) {
-                throw new SolarApiException('Invalid sky-position measurement.');
-            }
+            throw_if($value !== null && (! is_numeric($value) || ! is_finite((float) $value) || (float) $value < $min || (float) $value > $max), SolarApiException::class, 'Invalid sky-position measurement.');
         }
         if (isset($data['constellation'])) {
-            if (! is_array($data['constellation'])) {
-                throw new SolarApiException('Invalid constellation metadata.');
-            }
+            throw_unless(is_array($data['constellation']), SolarApiException::class, 'Invalid constellation metadata.');
             foreach (['name', 'abbr'] as $field) {
-                if (isset($data['constellation'][$field]) && ! is_string($data['constellation'][$field])) {
-                    throw new SolarApiException('Invalid constellation label.');
-                }
+                throw_if(isset($data['constellation'][$field]) && ! is_string($data['constellation'][$field]), SolarApiException::class, 'Invalid constellation label.');
             }
         }
         $view = $data['observer'] ?? null;
-        if (($observer && ! is_array($view)) || ($view !== null && ! is_array($view))) {
-            throw new SolarApiException('Observer calculation unavailable.');
-        }
+        throw_if(($observer && ! is_array($view)) || ($view !== null && ! is_array($view)), SolarApiException::class, 'Observer calculation unavailable.');
         if (is_array($view)) {
             foreach (['lat' => [-90, 90], 'lon' => [-180, 180], 'altitude_deg' => [-90, 90],
                 'azimuth_deg' => [0, 360], 'sun_altitude_deg' => [-90, 90]] as $field => [$min, $max]) {
                 $value = $view[$field] ?? null;
-                if (! is_numeric($value) || ! is_finite((float) $value) || (float) $value < $min || (float) $value > $max) {
-                    throw new SolarApiException('Invalid observer measurement.');
-                }
+                throw_if(! is_numeric($value) || ! is_finite((float) $value) || (float) $value < $min || (float) $value > $max, SolarApiException::class, 'Invalid observer measurement.');
             }
             foreach (['is_up', 'is_dark', 'circumpolar', 'never_rises'] as $field) {
-                if (! is_bool($view[$field] ?? null)) {
-                    throw new SolarApiException('Invalid observer status.');
-                }
+                throw_unless(is_bool($view[$field] ?? null), SolarApiException::class, 'Invalid observer status.');
             }
             foreach (['rise_utc', 'transit_utc', 'set_utc'] as $field) {
                 $value = $view[$field] ?? null;
@@ -623,9 +543,7 @@ class SolarApiClient
                 } catch (Throwable) {
                     $date = null;
                 }
-                if (! $date || $date->year < 1 || $date->format('Y-m-d\TH:i:s\Z') !== $value) {
-                    throw new SolarApiException('Invalid observer event time.');
-                }
+                throw_if(! $date || $date->year < 1 || $date->format('Y-m-d\TH:i:s\Z') !== $value, SolarApiException::class, 'Invalid observer event time.');
             }
         }
 
@@ -928,9 +846,7 @@ class SolarApiClient
         $previous = $after;
         foreach ($rows as $row) {
             $id = is_array($row) ? ($row['id'] ?? null) : null;
-            if (! is_string($id) || strcmp($id, $previous) <= 0) {
-                throw new SolarApiException('Object catalogue did not honour the catalogue cursor.');
-            }
+            throw_if(! is_string($id) || strcmp($id, $previous) <= 0, SolarApiException::class, 'Object catalogue did not honour the catalogue cursor.');
             $previous = $id;
         }
     }

@@ -64,9 +64,7 @@ final class Show extends Component
             return view('livewire.objects.show', ['object' => null, 'apiDown' => true]);
         }
 
-        if (! $object instanceof ObjectDetail) {
-            abort(404);
-        }
+        abort_unless($object instanceof ObjectDetail, 404);
 
         $summary = $this->summary($object);
         $this->applySeo($object, $summary);
