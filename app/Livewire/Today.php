@@ -25,9 +25,7 @@ final class Today extends Component
 
     public function mount(string $date): void
     {
-        if (ObjectOfTheDay::parse($date) === null) {
-            abort(404);
-        }
+        abort_if(ObjectOfTheDay::parse($date) === null, 404);
 
         $this->date = $date;
     }
@@ -45,9 +43,7 @@ final class Today extends Component
             return view('livewire.today', $this->viewData($day, null) + ['apiDown' => true]);
         }
 
-        if (! $object instanceof ObjectDetail) {
-            abort(404);
-        }
+        abort_unless($object instanceof ObjectDetail, 404);
 
         $fact = ObjectHighlights::funFact($object);
         $url = ObjectOfTheDay::url($day);
