@@ -16,9 +16,7 @@ final class NightTransport
      */
     public function send(string $endpoint, array $query): mixed
     {
-        if (! in_array($endpoint, ['night', 'discover'], true)) {
-            throw new \InvalidArgumentException('Unsupported observing endpoint.');
-        }
+        throw_unless(in_array($endpoint, ['night', 'discover'], true), \InvalidArgumentException::class, 'Unsupported observing endpoint.');
         try {
             $response = Http::acceptJson()->connectTimeout(3)
                 ->timeout(max(40, min(60, (int) config('services.solar.planner_timeout', 40))))
@@ -27,9 +25,7 @@ final class NightTransport
         } catch (ConnectionException|TransferException) {
             throw new SolarApiException('Night planning is temporarily unavailable.');
         }
-        if (! $response->successful() || strlen($response->body()) > BoundedResponseStream::MAX_BYTES) {
-            throw new SolarApiException('Night planning is unavailable for this night or backend.');
-        }
+        throw_if(! $response->successful() || strlen($response->body()) > BoundedResponseStream::MAX_BYTES, SolarApiException::class, 'Night planning is unavailable for this night or backend.');
 
         return $response->json();
     }

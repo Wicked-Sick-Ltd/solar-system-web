@@ -167,16 +167,14 @@ it('says when the closest-encounter cap may hide an earlier pass', function () {
 
 /**
  * @param  list<array<string,mixed>>  $rows
- * @param  list<string>  $missingIds
- * @param  list<string>  $brokenIds
  */
-function fakeHomePasses(array $rows, int $status = 200, array $missingIds = [], array $brokenIds = []): void
+function fakeHomePasses(array $rows, int $status = 200): void
 {
     config(['cache.default' => 'array']);
     Cache::flush();
     CatalogueObservation::prime();
     Http::swap(new Factory);
-    Http::fake(function ($request) use ($rows, $status, $missingIds, $brokenIds) {
+    Http::fake(function ($request) use ($rows, $status) {
         $path = parse_url($request->url(), PHP_URL_PATH) ?? '';
         if (str_ends_with($path, '/close-approaches') && ! str_contains($path, '/objects/')) {
             return $status === 200
@@ -187,15 +185,7 @@ function fakeHomePasses(array $rows, int $status = 200, array $missingIds = [], 
             return Http::response(statsPayload());
         }
         if (preg_match('#/objects/(.+)$#', $path, $match)) {
-            $id = rawurldecode($match[1]);
-            if (in_array($id, $brokenIds, true)) {
-                return Http::response(['detail' => 'boom'], 500);
-            }
-            if (in_array($id, $missingIds, true)) {
-                return Http::response(['detail' => 'not found'], 404);
-            }
-
-            return Http::response(objectDetail($id));
+            return Http::response(objectDetail(rawurldecode($match[1])));
         }
 
         return Http::response(['results' => []]);

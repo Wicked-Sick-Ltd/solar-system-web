@@ -5,8 +5,11 @@ use App\Http\Middleware\PrivateObservingShortlist;
 use App\Http\Middleware\PrivateObservingSync;
 use App\Http\Middleware\SetResponseHeaders;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Request;
+use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,6 +18,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // KPI Bot's /api/stats/users is machine-to-machine. The framework's
+        // default CORS paths include api/*, so HandleCors would answer an
+        // anonymous preflight with 204 and allow headers before routing.
+        // Skip it for this exact path so the controller can refuse the method.
+        // Routing compares the decoded path, so path() would let %75sers through.
+        HandleCors::skipWhen(static function (Request $request): bool {
+            return $request->decodedPath() === 'api/stats/users';
+        });
+
         // Local nginx/PHP-FPM forwards the visitor scheme. Trust that peer
         // (and private LAN ranges) for For/Port/Proto only. A client-supplied
         // X-Forwarded-Host is ignored so it cannot spoof the host. The
@@ -51,5 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend([SetResponseHeaders::class, PrivateObservingSync::class, PrivateNightWeather::class, PrivateObservingShortlist::class]);
     })
     // Bind the exception handler. /api is HTML Livewire, not a JSON API.
-    ->withExceptions()
+    ->withExceptions(function (Exceptions $exceptions): void {
+        Integration::handles($exceptions);
+    })
     ->create();

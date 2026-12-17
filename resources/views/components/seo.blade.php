@@ -15,7 +15,7 @@
     <meta name="robots" content="index, follow, max-image-preview:large">
 @endif
 
-{{-- Open Graph --}}
+
 <meta property="og:type" content="{{ $seo->getType() }}">
 <meta property="og:site_name" content="{{ $siteName }}">
 <meta property="og:title" content="{{ $seo->metaTitle() }}">
@@ -32,7 +32,7 @@
     <meta property="og:image:alt" content="{{ $seo->getImageAlt() }}">
 @endif
 
-{{-- Twitter --}}
+
 <meta name="twitter:card" content="{{ $image ? 'summary_large_image' : 'summary' }}">
 <meta name="twitter:title" content="{{ $seo->metaTitle() }}">
 <meta name="twitter:description" content="{{ $seo->getDescription() }}">
@@ -41,7 +41,7 @@
     <meta name="twitter:image:alt" content="{{ $seo->getImageAlt() }}">
 @endif
 
-{{-- JSON-LD structured data --}}
+
 @foreach ($seo->getJsonLd() as $schema)
     <script type="application/ld+json">@json($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 @endforeach

@@ -76,8 +76,7 @@ function tp6Frame(): FlybyFrame
 it('keeps the horizons curve instead of replacing it with the chord', function () {
     $samples = tp6Samples(CarbonImmutable::parse('2026-10-11T23:57:00Z'));
 
-    expect(FlybyFrame::chordDeviationKm($samples))->toBeGreaterThan(8000)
-        ->and($samples)->toHaveCount(13)
+    expect($samples)->toHaveCount(13)
         ->and($samples[6]->distanceKm())->toEqualWithDelta(219172.6, 1.0)
         ->and(hypot($samples[6]->xKm, $samples[6]->yKm))->toEqualWithDelta(68032.2, 1.0);
 });

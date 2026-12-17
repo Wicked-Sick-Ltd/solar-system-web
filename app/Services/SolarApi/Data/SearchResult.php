@@ -16,8 +16,6 @@ final readonly class SearchResult
         public string $name,
         public ?string $designation,
         public ?string $objectType,
-        public ?string $parentId,
-        public ?string $discoverer,
     ) {}
 
     /** @param array<string,mixed> $d */
@@ -28,8 +26,6 @@ final readonly class SearchResult
             name: self::str($d, 'name') ?? (self::str($d, 'designation') ?? 'Unnamed object'),
             designation: self::str($d, 'designation'),
             objectType: self::str($d, 'object_type'),
-            parentId: self::str($d, 'parent_id'),
-            discoverer: self::str($d, 'discoverer'),
         );
     }
 

@@ -15,14 +15,14 @@
         class="sticky top-0 z-40 border-b backdrop-blur"
         style="border-color: var(--border); background-color: color-mix(in srgb, var(--bg) 88%, transparent);">
     <div class="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 py-3 sm:gap-4 sm:px-6 lg:px-8">
-        {{-- Wordmark --}}
+        
         <a href="{{ route('home') }}" class="group flex min-w-0 items-center gap-2.5">
             <span aria-hidden="true" class="inline-block h-3.5 w-3.5 shrink-0 rounded-full"
                   style="background: radial-gradient(circle at 30% 30%, var(--color-amber-soft), var(--accent) 60%, #8a6a2a); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent);"></span>
             <span class="wordmark truncate text-xl font-medium" style="color: var(--text);">{{ config('site.name') }}</span>
         </a>
 
-        {{-- Desktop nav --}}
+        
         <nav class="ml-2 hidden items-center gap-1 lg:flex" aria-label="{{ __('Primary') }}">
             @foreach ($nav as $item)
                 <a href="{{ route($item['route']) }}"
@@ -42,7 +42,7 @@
         </nav>
 
         <div class="ml-auto flex shrink-0 items-center gap-2">
-            {{-- Search (compact) --}}
+            
             <form action="{{ route('search') }}" method="GET" role="search" aria-label="{{ __('Site search') }}"
                   class="hidden items-center md:flex">
                 <label for="header-search" class="sr-only">{{ __('Search the catalogue') }}</label>
@@ -59,7 +59,7 @@
                 </div>
             </form>
 
-            {{-- Random object --}}
+            
             <a href="{{ route('random') }}" title="{{ __('Jump to a random object') }}"
                class="hidden min-h-11 min-w-11 items-center justify-center rounded-lg border p-2 sm:inline-flex"
                style="border-color: var(--border); color: var(--muted);"
@@ -73,7 +73,7 @@
                 </svg>
             </a>
 
-            {{-- Theme toggle --}}
+            
             <button type="button" x-cloak
                     x-data="{
                         theme: document.documentElement.getAttribute('data-theme') || 'dark',
@@ -114,7 +114,7 @@
                 </a>
             @endauth
 
-            {{-- Mobile menu button --}}
+            
             <button type="button" x-cloak x-ref="menuToggle" @click="open = !open"
                     class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border p-2 lg:hidden"
                     style="border-color: var(--border); color: var(--muted);"
@@ -127,7 +127,7 @@
         </div>
     </div>
 
-    {{-- Mobile nav drawer --}}
+    
     <nav id="mobile-nav" x-show="open" x-cloak class="mobile-nav border-t lg:hidden"
          style="border-color: var(--border); background-color: var(--bg-elevated);"
          aria-label="{{ __('Primary') }}">

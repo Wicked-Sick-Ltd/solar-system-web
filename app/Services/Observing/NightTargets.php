@@ -26,14 +26,10 @@ final class NightTargets
     /** @return list<string> */
     public static function parse(mixed $targets): array
     {
-        if (! is_array($targets) || ! array_is_list($targets) || count($targets) < 1 || count($targets) > 8) {
-            throw ValidationException::withMessages(['targets' => __('Choose between one and eight Moon, planet or exact catalogue identifiers.')]);
-        }
+        throw_if(! is_array($targets) || ! array_is_list($targets) || count($targets) < 1 || count($targets) > 8, static fn () => ValidationException::withMessages(['targets' => __('Choose between one and eight Moon, planet or exact catalogue identifiers.')]));
         $seen = [];
         foreach ($targets as $index => $id) {
-            if (! self::isSupportedId($id) || isset($seen[$id])) {
-                throw ValidationException::withMessages(['targets.'.$index => __('Use distinct supported body names or exact bsc5p:/openngc: identifiers. Names are case-sensitive; Earth and the Sun are excluded.')]);
-            }
+            throw_if(! self::isSupportedId($id) || isset($seen[$id]), static fn () => ValidationException::withMessages(['targets.'.$index => __('Use distinct supported body names or exact bsc5p:/openngc: identifiers. Names are case-sensitive; Earth and the Sun are excluded.')]));
             $seen[$id] = true;
         }
 
@@ -52,9 +48,7 @@ final class NightTargets
     /** @return array{catalogue:string,id:string} */
     public static function journalIdentity(string $id): array
     {
-        if (! self::isSupportedId($id)) {
-            throw new SolarApiException('The calculated target identity is unsupported.');
-        }
+        throw_unless(self::isSupportedId($id), SolarApiException::class, 'The calculated target identity is unsupported.');
 
         return self::isCatalogueId($id)
             ? ['catalogue' => 'starter', 'id' => $id]
@@ -66,13 +60,9 @@ final class NightTargets
      */
     public static function distance(string $id, array $sample): ?float
     {
-        if (! self::isSupportedId($id) || ! array_key_exists('distance_au', $sample)) {
-            throw new SolarApiException('The calculated distance field is missing.');
-        }
+        throw_if(! self::isSupportedId($id) || ! array_key_exists('distance_au', $sample), SolarApiException::class, 'The calculated distance field is missing.');
         if (self::isCatalogueId($id)) {
-            if ($sample['distance_au'] !== null) {
-                throw new SolarApiException('A physical distance was supplied for an angular-only target.');
-            }
+            throw_if($sample['distance_au'] !== null, SolarApiException::class, 'A physical distance was supplied for an angular-only target.');
 
             return null;
         }

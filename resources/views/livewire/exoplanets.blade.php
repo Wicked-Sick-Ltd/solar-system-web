@@ -32,7 +32,7 @@
             @endif
         </x-empty-state>
     @else
-        <x-pagination :results="$results" :page="$page" :native-links="true"
+        <x-pagination :results="$results" :page="$page"
             :previous-url="$page > 1 ? route('exoplanets.index', array_replace($exportQuery, ['page' => $page - 1])) : null"
             :next-url="$page < 4000 ? route('exoplanets.index', array_replace($exportQuery, ['page' => $page + 1])) : null">
             @foreach($results->items as $planet)<x-exoplanet-card :planet="$planet" wire:key="{{ $planet->id }}" />@endforeach

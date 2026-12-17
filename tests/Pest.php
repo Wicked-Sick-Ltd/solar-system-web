@@ -1,23 +1,13 @@
 <?php
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\CatalogueObservation;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->in('Feature', 'Unit');
-
-/*
-|--------------------------------------------------------------------------
-| Solar API fakes
-|--------------------------------------------------------------------------
-|
-| Helpers that stub the backend REST API so tests never touch the network.
-| fakeSolar() returns canned, well-formed payloads for every endpoint the
-| front-end calls; fakeSolarDown() simulates an unreachable backend.
-|
-*/
 
 /** Stub the backend with realistic responses. Cache is forced to the array store. */
 function fakeSolar(): void
@@ -106,6 +96,21 @@ function fakeSolarDown(): void
     Http::fake(function () {
         throw new ConnectionException('Connection refused');
     });
+}
+
+/**
+ * Reachable catalogue that answers every request with one HTTP status.
+ * Http::fake appends stubs, so replace the factory the way other tests do.
+ */
+function fakeSolarStatus(int $status, ?string $body = null): void
+{
+    config(['cache.default' => 'array']);
+    Cache::flush();
+
+    Http::swap(new Factory);
+    Http::fake(fn () => $body === null
+        ? Http::response(['detail' => 'unavailable'], $status)
+        : Http::response($body, $status, ['Content-Type' => 'text/html']));
 }
 
 /**

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
 
 /**
  * Museum-label number formatting. Astronomy spans 20-odd orders of magnitude,
@@ -217,11 +216,6 @@ final class Format
         $points = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 
         return $points[(int) floor((fmod($azimuthDeg, 360) + 360 + 11.25) / 22.5) % 16];
-    }
-
-    public static function relative(?CarbonInterface $when): ?string
-    {
-        return $when?->diffForHumans();
     }
 
     private static function trimZeros(string $formatted): string

@@ -1,6 +1,11 @@
 # Education, plugin and feedback acceptance
 
-Development branch: `codex/education-plugin-feedback`, isolated from other agents' worktrees. Local preview uses synthetic credentials, file sessions, a loopback-only unavailable catalogue and a non-delivering mail transport. No production data, email, domain or WAF changes.
+> **Historical.** Acceptance notes from 4 October 2026 on
+> `codex/education-plugin-feedback`. Web #99 later shipped in Public Universe
+> 1.0.0 on 18 October 2026 (`version.txt` is `1.0.0`). This file is not an order
+> to reopen that pull request.
+
+Development branch at this check: `codex/education-plugin-feedback`, isolated from other agents' worktrees. Local preview used synthetic credentials, file sessions, a loopback-only unavailable catalogue and a non-delivering mail transport. No production data, email, domain or WAF changes were made by this check.
 
 ## Automated checks
 
@@ -8,7 +13,7 @@ Development branch: `codex/education-plugin-feedback`, isolated from other agent
 - JavaScript: 249 tests passed.
 - Pint and Larastan pass (local Larastan requires `--memory-limit=512M`).
 - Vite production build passes; existing optional galaxy-renderer size warning remains.
-- Release draft renders successfully. New notes remain unpublished.
+- The release renderer succeeded. The 1.0.0 notes were still unpublished at this check; they later shipped.
 - Feedback coverage includes every category, optional reply address, fixed recipient, validation, bounded drafts, honeypot, CSRF, private error responses, rate limiting independent of observing routes, delivery failures and effective mail transport URL/legacy overrides.
 
 ## Browser review
@@ -27,6 +32,6 @@ Screenshots are the adjacent JPEG files. Local endpoint URLs in screenshots are 
 
 Two agents reviewed source accuracy and integration. Fixed effective MAIL_URL/legacy transport overrides that could have selected logging, and preserved literal bug-report snippets in the plain-text mail body. Root also isolated the feedback throttle key from other route limits. No unresolved code blockers reported.
 
-## Release follow-up
+## Follow-ups that remain true
 
-Provide the poster originals and credits, confirm the configured mail transport reaches hello@publicuniverse.net in an authorized deployment test, and verify native worksheet print preview. Keep `PLUGIN_CONNECTION_READY=false` until the separately planned domain/WAF work and client connection checks are complete. Domain cutover and deployment are outside this PR.
+Poster originals and credits are still absent: `config/educators.php` keeps `'posters' => []`. Live mail delivery to hello@publicuniverse.net still needs an authorized deployment test. Native worksheet print preview was not verified. `PLUGIN_CONNECTION_READY` still defaults to false in `config/plugin.php` until domain/WAF and client connection checks are complete. Domain cutover and deployment were outside this check.

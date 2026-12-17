@@ -37,7 +37,7 @@
     <p class="surface mb-8 p-4 text-sm" style="color: var(--muted);" x-show="importFailed" x-cloak>{{ __('That settings link couldn\'t be read, so nothing was changed.') }}</p>
 
     <div class="space-y-6">
-        {{-- Theme --}}
+        
         <section class="surface p-6" aria-labelledby="theme-heading">
             <h2 id="theme-heading" class="font-serif text-xl font-medium">{{ __('Theme') }}</h2>
             <div class="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="theme-heading">
@@ -51,7 +51,7 @@
             <p class="mt-3 text-xs" style="color: var(--color-faint);">{{ __('Stored as') }} <code class="font-mono">theme</code>.</p>
         </section>
 
-        {{-- Location --}}
+        
         <section class="surface p-6" aria-labelledby="location-heading">
             <h2 id="location-heading" class="font-serif text-xl font-medium">{{ __('Observing location') }}</h2>
             <template x-if="location">
@@ -77,7 +77,7 @@
             <p class="mt-3 text-sm">{{ __('Observing lists and journal entries have separate local storage and export/removal controls.') }} <a class="underline" href="{{ route('observing.journal') }}">{{ __('Manage your observing journal') }}</a></p>
         </section>
 
-        {{-- Preferences --}}
+        
         <section class="surface p-6" aria-labelledby="prefs-heading">
             <h2 id="prefs-heading" class="font-serif text-xl font-medium">{{ __('Display') }}</h2>
             <p class="mt-3 text-sm" style="color: var(--muted);" id="timefmt-label">{{ __('Time format for rise, transit and set times') }}</p>
@@ -92,7 +92,7 @@
             <p class="mt-3 text-xs" style="color: var(--color-faint);">{{ __('Stored as') }} <code class="font-mono">preferences</code>.</p>
         </section>
 
-        {{-- Share --}}
+        
         <section class="surface p-6" aria-labelledby="share-heading">
             <h2 id="share-heading" class="font-serif text-xl font-medium">{{ __('Use these settings on another device') }}</h2>
             <p class="mt-2 text-sm" style="color: var(--muted);">{{ __('This link carries your settings after the # — your browser never sends that part to us, so it does not appear in our logs or in Referer. Nothing is applied until you confirm. Anyone with the link can still read the settings in it, so treat it like the location it contains.') }}</p>
@@ -102,7 +102,7 @@
             </div>
         </section>
 
-        {{-- Clear all --}}
+        
         <section class="surface p-6" aria-labelledby="clear-heading">
             <h2 id="clear-heading" class="font-serif text-xl font-medium">{{ __('Clear display settings') }}</h2>
             <p class="mt-2 text-sm" style="color: var(--muted);">{{ __('Removes the theme, location and preferences above from this browser. The Google Analytics 4 choice is separate, and only applies when analytics is switched on. It is covered on the privacy page.') }}</p>

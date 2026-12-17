@@ -53,7 +53,7 @@
     {{-- 40px of horizontal gutter either side so edge labels ("Earth", "Saturn") aren't clipped. --}}
     <svg viewBox="-40 0 {{ $size + 80 }} {{ $size }}" class="h-auto w-full" role="img"
          aria-label="{{ __(':name, Earth and the Sun seen from above the ecliptic, to scale, for :date', ['name' => $name, 'date' => Format::date($position->inputDate) ?? __('today')]) }}">
-        {{-- Context rings (outer views only) --}}
+        
         @foreach ($contextRings as $ring => $au)
             <circle cx="{{ $centre }}" cy="{{ $centre }}" r="{{ $r($au * $scale) }}"
                     fill="none" stroke="var(--border)" stroke-width="0.6" opacity="0.5">
@@ -61,7 +61,7 @@
             </circle>
         @endforeach
 
-        {{-- Earth's orbit --}}
+        
         <circle cx="{{ $centre }}" cy="{{ $centre }}" r="{{ $r(1.0 * $scale) }}"
                 fill="none" stroke="{{ $earthColour }}" stroke-width="0.9" opacity="0.55" />
 
@@ -71,20 +71,20 @@
                       stroke-width="1.1" opacity="0.7" />
         @endif
 
-        {{-- Earth–object line --}}
+        
         @unless ($isEarth)
             <line x1="{{ $r($earthPt['cx']) }}" y1="{{ $r($earthPt['cy']) }}"
                   x2="{{ $r($objPt['cx']) }}" y2="{{ $r($objPt['cy']) }}"
                   stroke="var(--muted)" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.8" />
         @endunless
 
-        {{-- The Sun --}}
+        
         <circle data-body="sun" cx="{{ $sun['cx'] }}" cy="{{ $sun['cy'] }}" r="6" fill="var(--accent)">
             <title>{{ __('Sun') }}</title>
         </circle>
         <circle cx="{{ $sun['cx'] }}" cy="{{ $sun['cy'] }}" r="11" fill="none" stroke="var(--accent)" stroke-width="0.6" opacity="0.4" />
 
-        {{-- Earth --}}
+        
         <circle data-body="earth" cx="{{ $r($earthPt['cx']) }}" cy="{{ $r($earthPt['cy']) }}" r="4"
                 fill="{{ $earthColour }}" stroke="#05070d" stroke-width="0.75">
             <title>{{ __('Earth — :d from the Sun', ['d' => Format::au($earth->distanceFromSunAu)]) }}</title>
@@ -94,7 +94,7 @@
                   font-size="11" fill="var(--muted)" style="font-family: var(--font-sans);">{{ __('Earth') }}</text>
         @endunless
 
-        {{-- The object --}}
+        
         <circle data-body="object" cx="{{ $r($objPt['cx']) }}" cy="{{ $r($objPt['cy']) }}" r="{{ $isEarth ? 4 : 5 }}"
                 fill="{{ $objColour }}" stroke="#05070d" stroke-width="0.75">
             <title>{{ __(':name — :d from the Sun', ['name' => $name, 'd' => Format::au($position->distanceFromSunAu)]) }}</title>
