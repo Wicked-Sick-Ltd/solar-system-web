@@ -28,22 +28,3 @@ export function parseHorizonText(text) {
 export function horizonText(mask) {
     return mask === null ? '' : validateHorizonMask(mask).map(point => `${point.azimuthDeg}, ${point.minAltitudeDeg}`).join('\n');
 }
-export function horizonAltitude(mask, azimuthDeg) {
-    if (!finite(azimuthDeg) || azimuthDeg < 0 || azimuthDeg > 360) throw new Error('Direction must be from 0 to 360 degrees.');
-    const points = validateHorizonMask(mask);
-    if (points === null) return null;
-    const azimuth = azimuthDeg === 360 ? 0 : azimuthDeg;
-    const match = points.find(point => point.azimuthDeg === azimuth);
-    if (match) return match.minAltitudeDeg;
-    const upperIndex = points.findIndex(point => point.azimuthDeg > azimuth);
-    const upper = upperIndex === -1 ? { ...points[0], azimuthDeg: points[0].azimuthDeg + 360 } : points[upperIndex];
-    const lower = upperIndex === 0 ? { ...points.at(-1), azimuthDeg: points.at(-1).azimuthDeg - 360 }
-        : points[upperIndex === -1 ? points.length - 1 : upperIndex - 1];
-    const fraction = (azimuth - lower.azimuthDeg) / (upper.azimuthDeg - lower.azimuthDeg);
-    return lower.minAltitudeDeg + fraction * (upper.minAltitudeDeg - lower.minAltitudeDeg);
-}
-export function minimumAltitudeAt(site, azimuthDeg) {
-    if (!finite(site?.minAltitudeDeg) || site.minAltitudeDeg < 0 || site.minAltitudeDeg > 90) throw new Error('Site baseline altitude must be from 0 to 90 degrees.');
-    const horizon = horizonAltitude(site.horizonMask ?? null, azimuthDeg);
-    return { minimumAltitudeDeg: Math.max(site.minAltitudeDeg, horizon ?? site.minAltitudeDeg), horizonKnown: horizon !== null };
-}

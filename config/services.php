@@ -74,6 +74,11 @@ return [
     // Mailchimp Marketing API — newsletter signups (double opt-in). The data
     // centre prefix is derived from the key's "-usNN" suffix. Leave the key
     // unset to hide the signup form entirely.
+    // KPI Bot bearer token for GET /api/stats/users. Unset means 503 not_configured.
+    'stats_api' => [
+        'token' => env('STATS_API_TOKEN'),
+    ],
+
     'mailchimp' => [
         'api_key' => env('MAILCHIMP_API_KEY'),
         'audience_id' => env('MAILCHIMP_AUDIENCE_ID'),

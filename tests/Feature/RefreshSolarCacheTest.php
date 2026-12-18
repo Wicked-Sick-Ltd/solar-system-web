@@ -63,9 +63,7 @@ function refreshProcess(string $directory, string $mode): Process
 function queueAttribute(string $attribute, string $argument): int
 {
     $attributes = (new ReflectionClass(RefreshSolarCache::class))->getAttributes($attribute);
-    if ($attributes === []) {
-        throw new RuntimeException($attribute.' is not declared on '.RefreshSolarCache::class);
-    }
+    throw_if($attributes === [], RuntimeException::class, $attribute.' is not declared on '.RefreshSolarCache::class);
 
     return $attributes[0]->newInstance()->{$argument};
 }

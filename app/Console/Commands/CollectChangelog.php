@@ -57,9 +57,7 @@ final class CollectChangelog extends Command
         if (! is_string($input) || $input === '') {
             return $github->fetch($repository);
         }
-        if (! is_file($input) || filesize($input) > 2_000_000) {
-            throw new RuntimeException('The pull request file is missing or too large.');
-        }
+        throw_if(! is_file($input) || filesize($input) > 2_000_000, RuntimeException::class, 'The pull request file is missing or too large.');
 
         try {
             $data = json_decode(file_get_contents($input) ?: '', true, 512, JSON_THROW_ON_ERROR);
@@ -69,9 +67,7 @@ final class CollectChangelog extends Command
         if (is_array($data) && array_is_list($data)) {
             return ['pulls' => $data, 'releases' => []];
         }
-        if (! is_array($data) || ! is_array($data['pulls'] ?? null)) {
-            throw new RuntimeException('The pull request file must contain a list of pull requests.');
-        }
+        throw_if(! is_array($data) || ! is_array($data['pulls'] ?? null), RuntimeException::class, 'The pull request file must contain a list of pull requests.');
 
         return [
             'pulls' => $data['pulls'],

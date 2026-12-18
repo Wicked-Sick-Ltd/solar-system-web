@@ -19,7 +19,6 @@ it('falls back to the NASA fact-sheet values when the backend has no orbital dat
 });
 
 it('prefers live orbital elements and the current position when the backend has them', function () {
-    $object = ObjectDetail::fromArray(plutoDetail() + [] /* keep fixture */);
     $object = ObjectDetail::fromArray(array_replace(plutoDetail(), [
         'orbital' => ['semi_major_axis_au' => 39.5, 'perihelion_au' => 29.7, 'aphelion_au' => 49.3],
     ]));

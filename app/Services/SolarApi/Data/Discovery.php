@@ -17,8 +17,6 @@ final readonly class Discovery
         public ?string $site,
         public ?string $location,
         public ?string $citation,
-        public ?string $reference,
-        public ?string $source,
     ) {}
 
     /** @param array<string,mixed> $d */
@@ -30,8 +28,6 @@ final readonly class Discovery
             site: self::str($d, 'site'),
             location: self::str($d, 'location'),
             citation: self::str($d, 'citation') !== null ? html_entity_decode((string) self::str($d, 'citation'), ENT_QUOTES | ENT_HTML5) : null,
-            reference: self::str($d, 'reference'),
-            source: self::str($d, 'source'),
         );
     }
 

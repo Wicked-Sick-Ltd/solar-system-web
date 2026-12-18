@@ -40,11 +40,6 @@ final readonly class Paginated
         return $this->offset > 0;
     }
 
-    public function previousOffset(): int
-    {
-        return max(0, $this->offset - $this->limit);
-    }
-
     public function nextOffset(): int
     {
         return $this->offset + $this->limit;

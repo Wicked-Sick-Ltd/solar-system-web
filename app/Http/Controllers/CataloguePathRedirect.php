@@ -19,15 +19,11 @@ final class CataloguePathRedirect extends Controller
     {
         $origin = Links::catalogueOrigin();
         $parts = parse_url($origin);
-        if (! is_array($parts) || ! in_array($parts['scheme'] ?? '', ['http', 'https'], true) || ! isset($parts['host'])) {
-            abort(404);
-        }
+        abort_if(! is_array($parts) || ! in_array($parts['scheme'] ?? '', ['http', 'https'], true) || ! isset($parts['host']), 404);
 
         $encoded = [];
         foreach (explode('/', $path) as $segment) {
-            if ($segment === '' || $segment === '.' || $segment === '..' || str_contains($segment, '\\') || preg_match('/[\x00-\x1F\x7F]/', $segment) === 1) {
-                abort(404);
-            }
+            abort_if($segment === '' || $segment === '.' || $segment === '..' || str_contains($segment, '\\') || preg_match('/[\x00-\x1F\x7F]/', $segment) === 1, 404);
             $encoded[] = rawurlencode($segment);
         }
 

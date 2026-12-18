@@ -66,6 +66,15 @@ it('resolves default observing intervals across daylight saving without assuming
     expect($request['horizon_mask'])->toBeNull();
 });
 
+it('treats a blank observing window the same as an omitted one', function () {
+    $missing = NightRequest::parse(constrainedInput());
+    $blank = NightRequest::parse([...constrainedInput(), 'window_start_utc' => '', 'window_end_utc' => '']);
+
+    expect($blank['window_start_utc'])->toBeNull()
+        ->and($blank['window_end_utc'])->toBeNull()
+        ->and(NightConstraints::window($blank))->toBe(NightConstraints::window($missing));
+});
+
 it('interpolates across north while preserving negative terrain and the baseline', function () {
     $mask = NightConstraints::horizon("270 -10\n90 30");
     expect(NightConstraints::altitude($mask, 0))->toBe(10.0)

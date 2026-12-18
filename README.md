@@ -54,6 +54,30 @@ php artisan migrate
 npm run build               # or `npm run dev` for HMR
 ```
 
+## Cloud agent environment
+
+Cursor Cloud Agents bootstrap this repository with `.cursor/install.sh`
+(`install` in `.cursor/environment.json`). The script is idempotent and
+non-interactive. It installs PHP 8.4 and the extensions CI uses, including
+SQLite and Imagick, plus `tzdata-legacy` so tests can resolve older IANA
+names such as `Asia/Calcutta`. It then installs Composer and npm dependencies from the
+lockfiles and runs the Vite build. Pest reads the SQLite `:memory:` database
+from `phpunit.xml`. A local `.env` is created from `.env.example` only when
+one is missing, and an existing file is left unchanged. A new file is adjusted
+for this environment: `APP_ENV=local` so `serve.sh`'s plain HTTP server is not
+forced onto HTTPS, `APP_URL=http://127.0.0.1:8000`, and `API_BASE_URL` set to
+`https://api.publicuniverse.net/api/v1` (the public catalogue in
+`CONTRIBUTING.md`). `API_BASE_URL` and `APP_URL` already set in the environment
+are kept. Composer and Node downloads are checked against checksums pinned in
+`.cursor/install.sh` before they are executed or extracted. `.env` stays
+gitignored.
+
+This app has no private Composer packages. If a Flux package (or any other
+`composer.fluxui.dev` dependency) is added, install reads `COMPOSER_AUTH`, or
+`FLUX_USERNAME` and `FLUX_LICENSE_KEY`, and warns by those names when they are
+missing. On each boot, `.cursor/start.sh` prepares the SQLite file and the
+`dev-server` terminal runs `php artisan serve` on port 8000.
+
 ## Public endpoints
 
 - REST API base URL: `https://api.publicuniverse.net/api/v1`
@@ -105,7 +129,7 @@ backend's live `/openapi.json` is the source of truth.
 
 - **`SolarApiClient`** — the single gateway to the backend. One public method per
   endpoint (`objects()`, `object()`, `moons()`, `rings()`, `search()`,
-  `position()`, `stats()`, …), each returning typed, immutable DTOs from
+  `positionsBatch()`, `stats()`, …), each returning typed, immutable DTOs from
   `app/Services/SolarApi/Data/`.
 - **Catalogue identity** is observed through a short shared lease. Cache generations
   change with the reported build; legacy/unavailable identities use short fresh-only
@@ -168,11 +192,28 @@ it is not a standalone route.
    and pass an `$apiDown` flag to the view (render `<x-api-down>` when true).
 4. Set page metadata with `app(\App\Support\Seo::class)->title(…)->description(…)`.
 
-### Flushing caches
+### Warming caches
+
+Do **not** run `php artisan cache:clear` in production. With the Redis cache
+store it runs `FLUSHDB` on the whole Redis database the cache uses, not just
+Solar's prefixed keys, so on a shared host it wipes every other app that uses
+the same database (this is how Wicked Finance lost its Xero tokens on php01).
+Solar now has its own Redis databases (`REDIS_DB` / `REDIS_CACHE_DB`), but keep
+clears scoped anyway.
+
+To warm the hot API response caches and rebuild the sitemap, run:
 
 ```bash
-php artisan cache:clear      # clears all API response caches + the sitemap
+php artisan solar:warm-cache   # warms missing landing-page API caches and rebuilds the sitemap
 ```
+
+`solar:warm-cache` reuses an existing API entry while its soft TTL is still
+valid, so running it does not refresh data that is still inside that window.
+Forcing a fresh fetch means forgetting that entry's key first
+(`Cache::forget(...)` in `php artisan tinker`), then warming again or letting
+the next request fetch it. The command already forgets the sitemap keys
+(`sitemap.xml` and `SitemapBuilder::CACHE_KEY`) before it rebuilds the
+sitemap. Otherwise, let entries expire on their TTLs.
 
 Cache TTLs are tunable via `SOLAR_CACHE_*` env vars (see `config/services.php`).
 

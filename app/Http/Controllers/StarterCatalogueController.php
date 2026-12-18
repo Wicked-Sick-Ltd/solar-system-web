@@ -33,9 +33,7 @@ final class StarterCatalogueController
             $filters = StarterFilters::fromInput($input);
             $catalogue = $api->catalogue($filters->q, $filters->family, $filters->page);
             $pages = max(1, (int) ceil($catalogue->total / StarterCatalogueClient::PER_PAGE));
-            if ($filters->page > $pages) {
-                throw ValidationException::withMessages(['page' => __('This page is outside the current results. Return to the first page with these filters.')]);
-            }
+            throw_if($filters->page > $pages, static fn () => ValidationException::withMessages(['page' => __('This page is outside the current results. Return to the first page with these filters.')]));
         } catch (ValidationException $exception) {
             $errors = $exception->validator->errors()->all();
             $status = 422;
@@ -49,9 +47,7 @@ final class StarterCatalogueController
 
     public function show(string $id, StarterCatalogueClient $api): Response
     {
-        if (! preg_match('/^(bsc5p:hr[1-9][0-9]*|openngc:[A-Za-z0-9-]+)$/D', $id)) {
-            abort(404);
-        }
+        abort_unless(preg_match('/^(bsc5p:hr[1-9][0-9]*|openngc:[A-Za-z0-9-]+)$/D', $id), 404);
         $target = null;
         $apiDown = false;
         $status = 200;

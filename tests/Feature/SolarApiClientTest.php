@@ -88,12 +88,6 @@ it('search returns SearchResult DTOs', function () {
         ->and($results[0]->typeLabel())->toBe('Dwarf planet');
 });
 
-it('computes a position for a propagatable body', function () {
-    $position = client()->position('planet-saturn', '2026-06-01');
-
-    expect($position?->distanceFromSunAu)->toBe(9.47);
-});
-
 it('only requests cold and soft-stale positions in a batch', function () {
     $date = '2026-06-01';
 
@@ -169,8 +163,6 @@ it('serves a soft-stale position when its refresh fails, and keeps it cached', f
 });
 
 it('fetches a sky position and maps the observer block', function () {
-    fakeSolar();
-
     $sky = app(SolarApiClient::class)->sky('planet-saturn', '2026-09-15T21:00:00Z', 51.5149, -0.1239);
 
     expect($sky)->toBeInstanceOf(SkyPosition::class)
@@ -185,7 +177,5 @@ it('fetches a sky position and maps the observer block', function () {
 });
 
 it('returns null for a sky 404 so the panel simply hides', function () {
-    fakeSolar();
-
     expect(app(SolarApiClient::class)->sky('missing-sky'))->toBeNull();
 });

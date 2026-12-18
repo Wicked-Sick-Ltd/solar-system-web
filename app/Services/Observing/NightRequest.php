@@ -58,14 +58,17 @@ final class NightRequest
             'min_moon_separation_deg' => ['required', 'numeric', 'between:0,180'],
         ])->validate();
 
+        $windowStart = $input['window_start_utc'] ?? null;
+        $windowEnd = $input['window_end_utc'] ?? null;
+
         $query = [
             'date' => $data['date'], 'timezone' => $data['timezone'],
             'lat' => round((float) $data['lat'], 2), 'lon' => round((float) $data['lon'], 2),
             'min_altitude_deg' => (float) $data['min_altitude_deg'],
             'sun_altitude_deg' => (float) $data['sun_altitude_deg'],
             'min_moon_separation_deg' => (float) $data['min_moon_separation_deg'],
-            'window_start_utc' => ($input['window_start_utc'] ?? '') === '' ? null : ($input['window_start_utc'] ?? null),
-            'window_end_utc' => ($input['window_end_utc'] ?? '') === '' ? null : ($input['window_end_utc'] ?? null),
+            'window_start_utc' => $windowStart === '' ? null : $windowStart,
+            'window_end_utc' => $windowEnd === '' ? null : $windowEnd,
             'horizon_mask' => NightConstraints::horizon($input['horizon'] ?? null),
         ];
         NightConstraints::window($query);

@@ -18,7 +18,7 @@ import pdf_smoke
 TEMPLATE = Path(__file__).with_name("template.html").read_text(encoding="utf-8")
 WHEN = dt.datetime(2026, 10, 1, 12)
 STATS = dict.fromkeys([
-    "N_TOTAL", "N_PLANETS", "N_DWARF", "N_MOONS", "N_ASTEROIDS", "N_COMETS", "N_TNOS", "N_TOTAL_M"
+    "N_TOTAL", "N_PLANETS", "N_DWARF", "N_MOONS", "N_ASTEROIDS", "N_COMETS", "N_TNOS"
 ], "8")
 PANELS = ["<td>Fixture planetary dial</td>"] * 8
 

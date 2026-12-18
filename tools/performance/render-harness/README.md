@@ -1,11 +1,12 @@
 # Disposable actual-renderer measurement
 
-This local-only harness instruments the actual `44b66f4` galaxy renderer at build
-time. It changes no application module and adds no production telemetry. The
+This local-only harness instruments the galaxy renderer in the checkout that
+built it. It changes no application module and adds no production telemetry. The
 Vite transform fails if its three exact instrumentation anchors change. Source,
 lockfile, instrumentation and deterministic 5,000-row synthetic fixture hashes
-are visible in the report. `expectedRendererRevision` states the intended baseline;
-the recorded source hashes identify the bytes actually built and must be checked
+are visible in the report. `expectedRendererRevision` is `git rev-parse --short=12 HEAD`
+at that build, or null when git cannot be read. It is not a pinned historical
+commit. The recorded source hashes identify the bytes actually built and must be checked
 if running this harness on another revision. These are rendering fixtures, not catalogue claims.
 
 With the repository's pinned Node 22 and locked dependencies:

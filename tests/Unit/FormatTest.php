@@ -36,9 +36,9 @@ it('renders mass in scientific notation with a superscript exponent', function (
 });
 
 it('chooses a readable unit for an orbital period', function () {
-    expect(Format::periodDays(0.5))->toBe('12 hours')      // sub-day → hours
-        ->and(Format::periodDays(687.0))->toBe('687 days')  // months → days
-        ->and(Format::periodDays(10759.22))->toContain('years'); // long → years
+    expect(Format::periodDays(0.5))->toBe('12 hours')
+        ->and(Format::periodDays(687.0))->toBe('687 days')
+        ->and(Format::periodDays(10759.22))->toContain('years');
 });
 
 it('keeps bare years intact and formats full dates', function () {
