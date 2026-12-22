@@ -16,7 +16,8 @@ release or domain cutover.
   use an absolute path outside disposable releases and a single writable host.
 - Redis for production cache, sessions and background cache-refresh jobs; all
   application/scheduler hosts must share the same cache and cache prefix.
-- A transactional mail transport if visibility email alerts are enabled.
+- A transactional mail transport. Password reset links are emailed, so accounts
+  need one even when visibility email alerts are off.
 
 ## Environment and persistent data
 
@@ -42,7 +43,7 @@ sessions. On an existing installation, inspect configuration before editing it.
 | `SESSION_SECURE_COOKIE` | `true` on HTTPS |
 | `SESSION_DOMAIN` | Prefer host-only (`null`) |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Private Redis connection |
-| `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Verified sender/transport; `log` does not deliver email |
+| `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Verified sender/transport; `log`, `array` and failover chains do not count as delivery, so `/forgot-password` answers "temporarily unavailable" until `MAIL_MAILER` is a real transport (`smtp`, `sendmail`, `ses`, `mailgun`, `postmark`, `resend`) |
 | `POSTMARK_API_KEY` | Required when `MAIL_MAILER=postmark` |
 | `OG_DISK` | `local` or `s3`; see [Ceph storage](docs/CEPH-S3.md) for `AWS_*` |
 | `CONTACT_EMAIL`, `API_DOCS_URL` | Optional public contact and backend docs overrides |
@@ -51,9 +52,11 @@ sessions. On an existing installation, inspect configuration before editing it.
 | `GA4_MEASUREMENT_ID` | Optional Google Analytics 4 measurement id (`G-4H1XSCFT9J` on Public Universe). Direct `gtag.js` loads on every page. Consent Mode v2 keeps `analytics_storage` granted unless `pu_cookie_consent` is `essential`, so visitors who ignore the banner are measured. Essential only denies storage, clears analytics cookies, and stops later page views in that session. Accept analytics stores `analytics` and grants storage. The cookie banner shows when this or `GTM_CONTAINER_ID` is configured and `COOKIEYES_SCRIPT_ID` is empty. The same Enhanced Measurement history setting must stay off when this id owns the GA4 stream. Besides `page_view`, the consent script sends four events under the same consent rule (nothing after Essential only): `handout_download` (`file_name`, `file_extension`, `link_url`), `alert_signup` (`alert_type`, `object_id`), `newsletter_signup` (`source`, `method`; each "Check your inbox" outcome, including an address that is already pending or confirmed, so it never reveals list membership) and `outbound_click` (`destination`, `link_domain`, `link_url`, for `ANALYTICS_SISTER_HOSTS`). |
 | `ANALYTICS_CONSENT_DEFAULT` | `granted` (default) or `denied`. The Consent Mode `analytics_storage` default for a visitor who has not chosen. `denied` is strict opt-in: gtag.js still loads and sends cookieless pings until the visitor chooses. Review the privacy copy before switching. |
 | `ANALYTICS_SISTER_HOSTS` | Comma-separated hosts of our other sites (default `futwiz.com,pikawiz.com,tcgwiz.com,wickedsick.com`). Clicks to them, subdomains included, send `outbound_click`. |
-| `COOKIEYES_SCRIPT_ID` | Optional CookieYes client id. When set, `https://cdn-cookieyes.com/client_data/<id>/script.js` loads in `<head>` before `gtag.js` and the built-in `#cookie-banner` is omitted. Leave empty to keep the built-in banner. |
+| `COOKIEYES_SCRIPT_ID` | Optional CookieYes client id. When set, `https://cdn-cookieyes.com/client_data/<id>/script.js` loads in `<head>` before `gtag.js` and the built-in `#cookie-banner` is omitted. It does not load on `/reset-password/*` (the emailed link, including that address's 429 and 500 pages) because the token is in the URL. Leave empty to keep the built-in banner. |
 | `PU_SITES_SLACK_WEBHOOK_URL` | Optional Slack incoming webhook for `#sites-publicuniverse`. Unset means `/api-access` stores the request and sends no Slack message. |
 | `PU_ASANA_ACCESS_TOKEN`, `PU_ASANA_PROJECT_ID` | Optional Asana task creation for API access requests. Both must be set; either one unset is a no-op. The project id to use is `1220017034322863`. Do not commit the token. |
+
+Signed-in sessions store a password fingerprint at sign-in. A session that has none, including one issued before that fingerprint existed, is signed out on its next request instead of being given the account's current password.
 
 Keep `.env`, the account database and backups out of `public/`. For SQLite,
 create the parent directory and database file as the application user, with

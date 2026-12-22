@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\ApiAccessController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CataloguePathRedirect;
 use App\Http\Controllers\ExoplanetExportController;
@@ -183,6 +185,13 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/register', [RegisteredUserController::class, 'store'])->name('register.store');
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:5,1,password-email')->name('password.email');
+    // The emailed link. It stores the token in the session and redirects to the form below.
+    // Each check of a token costs a password hash, so the link has its own limit.
+    Route::get('/reset-password/{token}', [NewPasswordController::class, 'accept'])->middleware('throttle:10,1,password-link')->name('password.reset');
+    Route::get('/reset-password', [NewPasswordController::class, 'create'])->name('password.edit');
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:5,1,password-update')->name('password.update');
 });
 
 Route::middleware('auth')->group(function (): void {
