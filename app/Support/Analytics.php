@@ -45,7 +45,7 @@ final class Analytics
     {
         $id = config('site.analytics.ga_measurement_id');
 
-        if (! is_string($id)) {
+        if (! is_string($id) || self::onCredentialPath()) {
             return null;
         }
 
@@ -62,13 +62,23 @@ final class Analytics
     {
         $id = config('site.analytics.gtm_container_id');
 
-        if (! is_string($id)) {
+        if (! is_string($id) || self::onCredentialPath()) {
             return null;
         }
 
         $id = strtoupper(trim($id));
 
         return preg_match('/\AGTM-[A-Z0-9]{4,16}\z/', $id) === 1 ? $id : null;
+    }
+
+    /**
+     * The emailed password reset link carries its token in the path. It normally
+     * answers with a redirect, but an error page (429, 500, 503) renders at that
+     * address, so no Google tag may load there.
+     */
+    private static function onCredentialPath(): bool
+    {
+        return request()->is('reset-password/*');
     }
 
     /** 'denied' only when ANALYTICS_CONSENT_DEFAULT says so; every other value is 'granted'. */

@@ -43,7 +43,7 @@ sessions. On an existing installation, inspect configuration before editing it.
 | `SESSION_SECURE_COOKIE` | `true` on HTTPS |
 | `SESSION_DOMAIN` | Prefer host-only (`null`) |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Private Redis connection |
-| `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Verified sender/transport; `log` does not deliver email, so `/forgot-password` reports success and sends nothing |
+| `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Verified sender/transport; `log`, `array` and failover chains do not count as delivery, so `/forgot-password` answers "temporarily unavailable" until `MAIL_MAILER` is a real transport (`smtp`, `sendmail`, `ses`, `mailgun`, `postmark`, `resend`) |
 | `POSTMARK_API_KEY` | Required when `MAIL_MAILER=postmark` |
 | `OG_DISK` | `local` or `s3`; see [Ceph storage](docs/CEPH-S3.md) for `AWS_*` |
 | `CONTACT_EMAIL`, `API_DOCS_URL` | Optional public contact and backend docs overrides |

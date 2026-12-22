@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
@@ -24,7 +25,8 @@ final class NewPasswordController extends Controller
     /**
      * The emailed link. The token and address move into the session and the
      * visitor is redirected to a plain address, so no rendered page, analytics
-     * hit or referrer carries them.
+     * hit or referrer carries the token. The form shows the address, so the
+     * visitor can see which account the new password is for.
      */
     public function accept(Request $request, string $token): RedirectResponse
     {
@@ -48,7 +50,7 @@ final class NewPasswordController extends Controller
 
         app(Seo::class)->title(__('Choose a new password'))->noindex(nofollow: true);
 
-        return view('auth.reset-password');
+        return view('auth.reset-password', ['email' => $request->session()->get(self::PENDING.'.email')]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -58,12 +60,25 @@ final class NewPasswordController extends Controller
             return redirect()->route('password.request');
         }
 
-        $validated = $request->validate([
+        // The form names the account it was opened for. A later link opened in
+        // another tab replaces the pending reset, and that older form must not
+        // set the newer account's password.
+        if ($request->input('email') !== $pending['email']) {
+            return to_route('password.edit')->withErrors([
+                'email' => __('That form was for a different reset link. This one sets the password for the address shown here.'),
+            ]);
+        }
+
+        $validator = Validator::make($request->only('password', 'password_confirmation'), [
             'password' => ['required', 'confirmed', PasswordRule::min(10)],
         ]);
+        if ($validator->fails()) {
+            // No referrer reaches this request, so name the form instead of going "back".
+            return to_route('password.edit')->withErrors($validator);
+        }
 
         $status = Password::reset(
-            [...$pending, 'password' => $validated['password']],
+            [...$pending, 'password' => $validator->validated()['password']],
             function (User $user, string $password): void {
                 // The model's hashed cast hashes the new password.
                 $user->forceFill(['password' => $password])->setRememberToken(Str::random(60));

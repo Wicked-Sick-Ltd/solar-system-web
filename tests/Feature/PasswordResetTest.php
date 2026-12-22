@@ -12,7 +12,12 @@ use Illuminate\Support\Facades\Password;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => fakeSolar());
+beforeEach(function () {
+    fakeSolar();
+    // The suite's `array` mailer delivers nothing, and the form refuses to issue
+    // tokens it cannot email. Sending itself is faked in each test.
+    config(['mail.default' => 'smtp']);
+});
 
 /** Follow the emailed link, as a browser does, so the session holds the reset. */
 function openResetLink(User $user, string $token): void
@@ -68,6 +73,49 @@ it('signs out sessions that were open before the password changed', function () 
     $this->assertGuest();
 });
 
+it('refuses every address alike when mail would not be delivered', function (array $mail) {
+    Notification::fake();
+    config($mail);
+    $user = User::factory()->create();
+
+    foreach ([$user->email, 'nobody@example.test'] as $email) {
+        $this->from('/login')->post('/forgot-password', ['email' => $email])
+            ->assertRedirect('/forgot-password')
+            ->assertSessionHasErrors(['email' => 'Password reset is temporarily unavailable. Please email hello@publicuniverse.net.'])
+            ->assertSessionMissing('status');
+    }
+
+    Notification::assertNothingSent();
+    $this->assertDatabaseCount('password_reset_tokens', 0);
+})->with([
+    'log mailer' => [['mail.default' => 'log']],
+    'array mailer' => [['mail.default' => 'array']],
+    'failover that can end in the log' => [['mail.default' => 'failover']],
+]);
+
+it('gives the usual answer and allows a retry when sending fails', function () {
+    $user = User::factory()->create();
+    Notification::shouldReceive('send')->once()->andThrow(new RuntimeException('550 rejected <'.$user->email.'>'));
+
+    $this->post('/forgot-password', ['email' => $user->email])
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status');
+
+    // No token is left behind, so the broker does not throttle the next request.
+    $this->assertDatabaseCount('password_reset_tokens', 0);
+});
+
+it('returns to the form it was sent from, whatever page the session saw last', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    $this->from('/login')->post('/forgot-password', ['email' => $user->email])
+        ->assertRedirect('/forgot-password')->assertSessionHas('status');
+    $this->from('/login')->post('/forgot-password', ['email' => 'not-an-address'])
+        ->assertRedirect('/forgot-password')->assertSessionHasErrors('email');
+});
+
 it('gives an unknown address the same answer and sends nothing', function () {
     Notification::fake();
     $user = User::factory()->create();
@@ -81,7 +129,7 @@ it('gives an unknown address the same answer and sends nothing', function () {
     Notification::assertCount(1);
 });
 
-it('takes the token out of the address before showing the form', function () {
+it('takes the token out of the address and names the account on the form', function () {
     $user = User::factory()->create();
     $token = Password::createToken($user);
 
@@ -92,7 +140,7 @@ it('takes the token out of the address before showing the form', function () {
         ->assertOk()
         ->assertSee('Choose a new password')
         ->assertDontSee($token)
-        ->assertDontSee($user->email);
+        ->assertSee('value="'.$user->email.'"', false);
 });
 
 it('sets a new password from a valid link and signs the user in', function () {
@@ -101,6 +149,7 @@ it('sets a new password from a valid link and signs the user in', function () {
     openResetLink($user, $token);
 
     $this->post('/reset-password', [
+        'email' => $user->email,
         'password' => 'new-password-1234',
         'password_confirmation' => 'new-password-1234',
     ])->assertRedirect('/');
@@ -115,7 +164,9 @@ it('keeps the link usable when the new password fails validation', function () {
     $user = User::factory()->create(['password' => 'old-password-1234']);
     openResetLink($user, Password::createToken($user));
 
-    $this->from('/reset-password')->post('/reset-password', [
+    // Another tab was the last page this session loaded.
+    $this->from('/login')->post('/reset-password', [
+        'email' => $user->email,
         'password' => 'short',
         'password_confirmation' => 'short',
     ])->assertRedirect('/reset-password')->assertSessionHasErrors('password');
@@ -123,6 +174,60 @@ it('keeps the link usable when the new password fails validation', function () {
     $this->assertGuest();
     expect(Hash::check('old-password-1234', $user->fresh()->password))->toBeTrue()
         ->and(session()->has('password_reset'))->toBeTrue();
+});
+
+it('rejects a form that was opened for a different reset link', function () {
+    $first = User::factory()->create(['password' => 'old-password-1234']);
+    $second = User::factory()->create(['password' => 'old-password-1234']);
+    openResetLink($first, Password::createToken($first));
+    // A second link opened in another tab replaces the pending reset.
+    openResetLink($second, Password::createToken($second));
+
+    // The first tab's form still names the first account.
+    $this->post('/reset-password', [
+        'email' => $first->email,
+        'password' => 'new-password-1234',
+        'password_confirmation' => 'new-password-1234',
+    ])->assertRedirect('/reset-password')->assertSessionHasErrors('email');
+
+    $this->assertGuest();
+    expect(Hash::check('old-password-1234', $first->fresh()->password))->toBeTrue()
+        ->and(Hash::check('old-password-1234', $second->fresh()->password))->toBeTrue();
+});
+
+it('keeps analytics off error pages served at the emailed link', function () {
+    config(['site.analytics.ga_measurement_id' => 'G-TEST1234', 'site.analytics.gtm_container_id' => 'GTM-TEST123']);
+    Password::shouldReceive('getUser')->andThrow(new RuntimeException('lookup failed'));
+
+    // The page's own canonical tag repeats its address; what matters is that no
+    // Google tag loads there and no referrer leaves it.
+    $this->get('/reset-password/some-token?email=a%40example.test')
+        ->assertStatus(500)
+        ->assertDontSee('googletagmanager.com', escape: false)
+        ->assertDontSee('ga-page-location', escape: false)
+        ->assertDontSee('a@example.test')
+        ->assertDontSee('a%40example.test', escape: false)
+        ->assertHeader('Referrer-Policy', 'no-referrer');
+});
+
+it('rate limits the emailed link and counts each reset step on its own', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    foreach (range(1, 5) as $ignored) {
+        $this->post('/forgot-password', ['email' => 'nobody@example.test'])->assertRedirect('/forgot-password');
+    }
+    $this->post('/forgot-password', ['email' => 'nobody@example.test'])->assertTooManyRequests();
+
+    // Using up the request form's allowance leaves the link and the new-password form alone.
+    openResetLink($user, Password::createToken($user));
+    $this->post('/reset-password', ['email' => $user->email, 'password' => 'short', 'password_confirmation' => 'short'])
+        ->assertRedirect('/reset-password');
+
+    foreach (range(2, 10) as $ignored) {
+        $this->get('/reset-password/not-the-token?email='.urlencode($user->email))->assertRedirect('/forgot-password');
+    }
+    $this->get('/reset-password/not-the-token?email='.urlencode($user->email))->assertTooManyRequests();
 });
 
 it('turns away a wrong or expired link without changing the password', function (Closure $link) {
