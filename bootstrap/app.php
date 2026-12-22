@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateSession;
 use App\Http\Middleware\PrivateNightWeather;
 use App\Http\Middleware\PrivateObservingShortlist;
 use App\Http\Middleware\PrivateObservingSync;
@@ -56,6 +57,27 @@ return Application::configure(basePath: dirname(__DIR__))
         } else {
             $app->booted($applyTrustedProxies);
         }
+        // A session records its account's password fingerprint at sign-in. After a
+        // password reset, every other session of that account is signed out on its
+        // next request. A session with no fingerprint — one issued before this
+        // check — is signed out too, instead of being given the current password.
+        // authenticateSessions() adds that check to the web group. This framework
+        // stores the alias there; replace both that alias and the framework class
+        // so the slot that actually runs is the subclass, which rejects a missing
+        // fingerprint instead of copying in the current password hash.
+        $middleware->authenticateSessions();
+        $middleware->alias([
+            'auth.session' => AuthenticateSession::class,
+        ]);
+        $middleware->replace(
+            Illuminate\Session\Middleware\AuthenticateSession::class,
+            AuthenticateSession::class,
+        );
+        $middleware->web(replace: [
+            'auth.session' => AuthenticateSession::class,
+            Illuminate\Session\Middleware\AuthenticateSession::class => AuthenticateSession::class,
+        ]);
+
         // Global prepend so on the response it runs outermost — after Livewire's
         // globally-pushed back-button-cache middleware — letting our public
         // Cache-Control win on the cacheable routes (interactive pages keep

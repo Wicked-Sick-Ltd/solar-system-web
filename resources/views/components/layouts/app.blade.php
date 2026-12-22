@@ -34,8 +34,8 @@
 
     <x-seo />
     @stack('head')
-    @if (filled(config('services.cookieyes.script_id')))
-        <script id="cookieyes" type="text/javascript" src="https://cdn-cookieyes.com/client_data/{{ config('services.cookieyes.script_id') }}/script.js" data-cfasync="false"></script>
+    @if ($cookieYesScriptId = \App\Support\Analytics::cookieYesScriptId())
+        <script id="cookieyes" type="text/javascript" src="https://cdn-cookieyes.com/client_data/{{ $cookieYesScriptId }}/script.js" data-cfasync="false"></script>
     @endif
     <x-analytics />
 

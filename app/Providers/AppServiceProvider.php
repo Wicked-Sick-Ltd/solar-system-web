@@ -4,7 +4,10 @@ namespace App\Providers;
 
 use App\Services\Mailchimp\MailchimpClient;
 use App\Services\SolarApi\SolarApiClient;
+use App\Support\Links;
 use App\Support\Seo;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -38,6 +41,12 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }
+
+        // The emailed reset link names the canonical host, not the Host header of
+        // the request that asked for it: that header is the visitor's to choose.
+        ResetPassword::createUrlUsing(static fn (CanResetPassword $user, string $token): string => Links::canonical(
+            route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false),
+        ));
 
         // Values echoed into Markdown mail must stay text: escape brackets and
         // backslashes so a name cannot become a link or image.

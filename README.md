@@ -167,7 +167,7 @@ Filter/search/page state lives in the **URL**, so every view is linkable.
 | `/fair-use`                        | `FairUsePage`              |
 | `/api-access`                      | `ApiAccessController`      |
 | `/privacy`                         | `PrivacyPage`              |
-| `/login`, `/register`              | Auth controllers + Blade forms |
+| `/login`, `/register`, `/forgot-password`, `/reset-password` | Auth controllers + Blade forms |
 | `/alerts`                          | `VisibilityAlertController@index` |
 | `/random`                          | `RandomObjectController`   |
 | `/sitemap.xml`, `/robots.txt`      | `SitemapController`, `RobotsController` |
