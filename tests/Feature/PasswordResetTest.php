@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\AuthenticateSession;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -90,10 +92,21 @@ it('signs out a session that never recorded a password fingerprint', function ()
         }
     }
     expect($removed)->toBeTrue();
+    session()->save();
     Auth::forgetGuards();
 
     $this->get('/alerts')->assertRedirect('/login');
     $this->assertGuest();
+});
+
+it('runs the application session check on every web route', function () {
+    app(Kernel::class);
+    $web = app('router')->getMiddlewareGroups()['web'];
+
+    expect($web)->toContain(AuthenticateSession::class)
+        ->and(array_count_values($web)[AuthenticateSession::class])->toBe(1)
+        ->and($web)->not->toContain(Illuminate\Session\Middleware\AuthenticateSession::class)
+        ->and($web)->not->toContain('auth.session');
 });
 
 it('signs out sessions that were open before the password changed', function () {
