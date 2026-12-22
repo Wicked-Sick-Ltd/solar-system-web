@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -39,6 +40,32 @@ it('emails a reset link to a registered address', function () {
         return str_starts_with($url, url('/reset-password/'.$notification->token))
             && str_contains($url, 'email='.urlencode($user->email));
     });
+});
+
+it('builds the emailed link on the canonical host, whatever host the request named', function () {
+    Notification::fake();
+    config(['app.url' => 'https://publicuniverse.test']);
+    $user = User::factory()->create();
+
+    $this->post('http://attacker.example/forgot-password', ['email' => $user->email])->assertRedirect();
+
+    Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user) {
+        return str_starts_with($notification->toMail($user)->actionUrl, 'https://publicuniverse.test/reset-password/'.$notification->token.'?email=');
+    });
+});
+
+it('signs out sessions that were open before the password changed', function () {
+    $user = User::factory()->create(['password' => 'old-password-1234']);
+    $this->post('/login', ['email' => $user->email, 'password' => 'old-password-1234'])->assertRedirect('/');
+    $this->get('/alerts')->assertOk();
+
+    // Another device completes a reset. This session next arrives with the
+    // old password's fingerprint.
+    User::query()->whereKey($user->id)->update(['password' => Hash::make('new-password-1234')]);
+    Auth::forgetGuards();
+
+    $this->get('/alerts')->assertRedirect('/login');
+    $this->assertGuest();
 });
 
 it('gives an unknown address the same answer and sends nothing', function () {

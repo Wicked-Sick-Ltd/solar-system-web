@@ -56,6 +56,10 @@ return Application::configure(basePath: dirname(__DIR__))
         } else {
             $app->booted($applyTrustedProxies);
         }
+        // A session records its account's password fingerprint. After a password
+        // reset, every other session of that account is signed out on its next request.
+        $middleware->authenticateSessions();
+
         // Global prepend so on the response it runs outermost — after Livewire's
         // globally-pushed back-button-cache middleware — letting our public
         // Cache-Control win on the cacheable routes (interactive pages keep
