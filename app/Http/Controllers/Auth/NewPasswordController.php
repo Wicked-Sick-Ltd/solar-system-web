@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Support\Seo;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\View\View;
+
+final class NewPasswordController extends Controller
+{
+    /** Session key for the address and token taken from an emailed link. */
+    private const string PENDING = 'password_reset';
+
+    /**
+     * The emailed link. The token and address move into the session and the
+     * visitor is redirected to a plain address, so no rendered page, analytics
+     * hit or referrer carries them.
+     */
+    public function accept(Request $request, string $token): RedirectResponse
+    {
+        $email = $request->query('email');
+        $user = is_string($email) ? Password::getUser(['email' => $email]) : null;
+
+        if ($user === null || ! Password::tokenExists($user, $token)) {
+            return $this->invalidLink();
+        }
+
+        $request->session()->put(self::PENDING, ['email' => $email, 'token' => $token]);
+
+        return redirect()->route('password.edit');
+    }
+
+    public function create(Request $request): View|RedirectResponse
+    {
+        if (! $request->session()->has(self::PENDING)) {
+            return redirect()->route('password.request');
+        }
+
+        app(Seo::class)->title(__('Choose a new password'))->noindex(nofollow: true);
+
+        return view('auth.reset-password');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $pending = $request->session()->get(self::PENDING);
+        if (! is_array($pending)) {
+            return redirect()->route('password.request');
+        }
+
+        $validated = $request->validate([
+            'password' => ['required', 'confirmed', PasswordRule::min(10)],
+        ]);
+
+        $status = Password::reset(
+            [...$pending, 'password' => $validated['password']],
+            function (User $user, string $password): void {
+                // The model's hashed cast hashes the new password.
+                $user->forceFill(['password' => $password])->setRememberToken(Str::random(60));
+                $user->save();
+                event(new PasswordReset($user));
+                Auth::login($user);
+            },
+        );
+        $request->session()->forget(self::PENDING);
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return $this->invalidLink();
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->route('home');
+    }
+
+    private function invalidLink(): RedirectResponse
+    {
+        return redirect()->route('password.request')->withErrors([
+            'email' => __('That reset link is not valid or has expired. Request a new one below.'),
+        ]);
+    }
+}

@@ -40,6 +40,10 @@
         </form>
 
         <p class="mt-5 text-sm" style="color: var(--muted);">
+            <a class="underline" style="color: var(--link);" href="{{ route('password.request') }}">{{ __('Forgotten your password?') }}</a>
+        </p>
+
+        <p class="mt-2 text-sm" style="color: var(--muted);">
             {{ __('New here?') }} <a class="underline" style="color: var(--link);" href="{{ route('register') }}">{{ __('Create an account') }}</a>
         </p>
     </section>

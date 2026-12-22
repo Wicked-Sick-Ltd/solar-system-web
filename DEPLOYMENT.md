@@ -16,7 +16,8 @@ release or domain cutover.
   use an absolute path outside disposable releases and a single writable host.
 - Redis for production cache, sessions and background cache-refresh jobs; all
   application/scheduler hosts must share the same cache and cache prefix.
-- A transactional mail transport if visibility email alerts are enabled.
+- A transactional mail transport. Password reset links are emailed, so accounts
+  need one even when visibility email alerts are off.
 
 ## Environment and persistent data
 
@@ -42,7 +43,7 @@ sessions. On an existing installation, inspect configuration before editing it.
 | `SESSION_SECURE_COOKIE` | `true` on HTTPS |
 | `SESSION_DOMAIN` | Prefer host-only (`null`) |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Private Redis connection |
-| `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Verified sender/transport; `log` does not deliver email |
+| `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Verified sender/transport; `log` does not deliver email, so `/forgot-password` reports success and sends nothing |
 | `POSTMARK_API_KEY` | Required when `MAIL_MAILER=postmark` |
 | `OG_DISK` | `local` or `s3`; see [Ceph storage](docs/CEPH-S3.md) for `AWS_*` |
 | `CONTACT_EMAIL`, `API_DOCS_URL` | Optional public contact and backend docs overrides |

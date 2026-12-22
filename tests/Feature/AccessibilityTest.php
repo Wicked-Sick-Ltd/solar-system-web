@@ -59,6 +59,7 @@ it('associates server validation errors with the invalid account fields', functi
 })->with([
     'sign in' => ['/login', ['email', 'password']],
     'registration' => ['/register', ['name', 'email', 'password']],
+    'forgotten password' => ['/forgot-password', ['email']],
 ]);
 
 it('does not mark untouched account fields invalid', function (string $path) {
@@ -66,7 +67,7 @@ it('does not mark untouched account fields invalid', function (string $path) {
 
     expect($document->evaluate('count(//input[@aria-invalid="true"])'))->toBe(0.0)
         ->and($document->evaluate('count(//input[@aria-describedby])'))->toBe(0.0);
-})->with(['/login', '/register']);
+})->with(['/login', '/register', '/forgot-password']);
 
 it('keeps native search and primary account journeys available without JavaScript', function () {
     $document = accessibilityDocument($this->get('/search?q=Saturn')->assertOk()->getContent());
