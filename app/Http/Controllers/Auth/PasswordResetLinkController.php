@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Support\MailTransport;
 use App\Support\Seo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
@@ -45,14 +47,20 @@ final class PasswordResetLinkController extends Controller
         }
 
         try {
-            Password::sendResetLink(['email' => $email]);
+            // Hold the account row across issue-and-send. A failure rolls the
+            // token change back, so this request cannot delete a link another
+            // request already emailed, and a failed first attempt leaves no token
+            // for the broker's one-minute throttle to swallow.
+            DB::transaction(function () use ($email): void {
+                $user = Password::getUser(['email' => $email]);
+                if ($user instanceof User) {
+                    User::query()->whereKey($user->getKey())->lockForUpdate()->first();
+                }
+
+                Password::sendResetLink(['email' => $email]);
+            });
         } catch (Throwable $e) {
-            // The broker stored the token before the send failed. Remove it, or its
-            // one-minute throttle would swallow the next attempt. Transport errors
-            // can quote the address, so only the error's class is reported.
-            if ($user = Password::getUser(['email' => $email])) {
-                Password::deleteToken($user);
-            }
+            // Transport errors can quote the address, so only the error's class is reported.
             report(new RuntimeException('Password reset mail could not be sent: '.$e::class));
         }
 

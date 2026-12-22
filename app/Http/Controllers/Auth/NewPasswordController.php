@@ -34,9 +34,17 @@ final class NewPasswordController extends Controller
         $user = is_string($email) ? Password::getUser(['email' => $email]) : null;
 
         if ($user === null || ! Password::tokenExists($user, $token)) {
+            // A bad link must not leave an earlier, valid link's credentials behind.
+            $request->session()->forget(self::PENDING);
+
             return $this->invalidLink();
         }
 
+        // The emailed link is what grants reset authority. Replace the session,
+        // including its CSRF token, so a cookie copied before this request cannot
+        // use the token, and a form already open for another account cannot submit.
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
         $request->session()->put(self::PENDING, ['email' => $email, 'token' => $token]);
 
         return redirect()->route('password.edit');

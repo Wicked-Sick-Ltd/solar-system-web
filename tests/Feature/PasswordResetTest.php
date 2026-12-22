@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -59,6 +60,42 @@ it('builds the emailed link on the canonical host, whatever host the request nam
     });
 });
 
+it('records the password fingerprint when signing in', function () {
+    $user = User::factory()->create(['password' => 'old-password-1234']);
+
+    $this->post('/login', ['email' => $user->email, 'password' => 'old-password-1234'])->assertRedirect('/');
+
+    expect(collect(session()->all())->keys()->contains(
+        fn (string $key): bool => str_starts_with($key, 'password_hash_'),
+    ))->toBeTrue();
+
+    // No later request has run, so nothing has had a chance to fill a missing
+    // fingerprint from the password this update just stored.
+    User::query()->whereKey($user->id)->update(['password' => Hash::make('new-password-1234')]);
+    Auth::forgetGuards();
+
+    $this->get('/alerts')->assertRedirect('/login');
+    $this->assertGuest();
+});
+
+it('signs out a session that never recorded a password fingerprint', function () {
+    $user = User::factory()->create(['password' => 'old-password-1234']);
+    $this->post('/login', ['email' => $user->email, 'password' => 'old-password-1234'])->assertRedirect('/');
+
+    $removed = false;
+    foreach (array_keys(session()->all()) as $key) {
+        if (str_starts_with($key, 'password_hash_')) {
+            session()->forget($key);
+            $removed = true;
+        }
+    }
+    expect($removed)->toBeTrue();
+    Auth::forgetGuards();
+
+    $this->get('/alerts')->assertRedirect('/login');
+    $this->assertGuest();
+});
+
 it('signs out sessions that were open before the password changed', function () {
     $user = User::factory()->create(['password' => 'old-password-1234']);
     $this->post('/login', ['email' => $user->email, 'password' => 'old-password-1234'])->assertRedirect('/');
@@ -92,6 +129,40 @@ it('refuses every address alike when mail would not be delivered', function (arr
     'array mailer' => [['mail.default' => 'array']],
     'failover that can end in the log' => [['mail.default' => 'failover']],
 ]);
+
+it('keeps an already emailed reset token when sending fails', function () {
+    $user = User::factory()->create();
+    $kept = Password::createToken($user);
+    // Outside the broker's one-minute throttle, so this request tries to replace it.
+    DB::table('password_reset_tokens')->where('email', $user->email)->update(['created_at' => now()->subMinutes(2)]);
+    Notification::shouldReceive('send')->once()->andThrow(new RuntimeException('550 rejected <'.$user->email.'>'));
+
+    $this->post('/forgot-password', ['email' => $user->email])
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status');
+
+    expect(Password::tokenExists($user, $kept))->toBeTrue();
+});
+
+it('keeps an already emailed reset token when the new token cannot be stored', function () {
+    $user = User::factory()->create();
+    $kept = Password::createToken($user);
+    DB::table('password_reset_tokens')->where('email', $user->email)->update(['created_at' => now()->subMinutes(2)]);
+    DB::listen(function (object $query): void {
+        $sql = strtolower($query->sql);
+        if (str_contains($sql, 'insert') && str_contains($sql, 'password_reset_tokens')) {
+            throw new RuntimeException('insert failed');
+        }
+    });
+
+    $this->post('/forgot-password', ['email' => $user->email])
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status');
+
+    expect(Password::tokenExists($user, $kept))->toBeTrue();
+});
 
 it('gives the usual answer and allows a retry when sending fails', function () {
     $user = User::factory()->create();
@@ -176,6 +247,67 @@ it('keeps the link usable when the new password fails validation', function () {
         ->and(session()->has('password_reset'))->toBeTrue();
 });
 
+it('gives the reset link its own session so a copied cookie cannot use it', function () {
+    $user = User::factory()->create(['password' => 'old-password-1234']);
+    $token = Password::createToken($user);
+
+    $this->get('/login')->assertOk();
+    $copied = session()->getId();
+    $copiedCsrf = csrf_token();
+
+    $this->withCookie(session()->getName(), $copied)
+        ->get('/reset-password/'.$token.'?email='.urlencode($user->email))
+        ->assertRedirect('/reset-password');
+
+    $issued = session()->getId();
+    expect($issued)->not->toBe($copied)
+        ->and(csrf_token())->not->toBe($copiedCsrf)
+        ->and(session('password_reset.email'))->toBe($user->email)
+        ->and(session()->getHandler()->read($copied))->toBe('');
+
+    // The test client keeps the live session in memory. Drop it so the next
+    // request loads only the cookie it is given.
+    session()->flush();
+
+    $this->withCookie(session()->getName(), $copied)->post('/reset-password', [
+        'email' => $user->email,
+        'password' => 'new-password-1234',
+        'password_confirmation' => 'new-password-1234',
+        '_token' => $copiedCsrf,
+    ])->assertRedirect('/forgot-password');
+
+    expect(Hash::check('old-password-1234', $user->fresh()->password))->toBeTrue();
+
+    session()->flush();
+    $this->withCookie(session()->getName(), $issued)->post('/reset-password', [
+        'email' => $user->email,
+        'password' => 'new-password-1234',
+        'password_confirmation' => 'new-password-1234',
+    ])->assertRedirect('/');
+
+    expect(Hash::check('new-password-1234', $user->fresh()->password))->toBeTrue();
+});
+
+it('clears a pending reset when a later link is rejected', function () {
+    $first = User::factory()->create(['password' => 'old-password-1234']);
+    $second = User::factory()->create();
+    openResetLink($first, Password::createToken($first));
+
+    $this->get('/reset-password/not-the-token?email='.urlencode($second->email))
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHasErrors('email');
+
+    expect(session()->has('password_reset'))->toBeFalse();
+    $this->get('/reset-password')->assertRedirect('/forgot-password');
+    $this->post('/reset-password', [
+        'email' => $first->email,
+        'password' => 'new-password-1234',
+        'password_confirmation' => 'new-password-1234',
+    ])->assertRedirect('/forgot-password');
+
+    expect(Hash::check('old-password-1234', $first->fresh()->password))->toBeTrue();
+});
+
 it('rejects a form that was opened for a different reset link', function () {
     $first = User::factory()->create(['password' => 'old-password-1234']);
     $second = User::factory()->create(['password' => 'old-password-1234']);
@@ -196,18 +328,46 @@ it('rejects a form that was opened for a different reset link', function () {
 });
 
 it('keeps analytics off error pages served at the emailed link', function () {
-    config(['site.analytics.ga_measurement_id' => 'G-TEST1234', 'site.analytics.gtm_container_id' => 'GTM-TEST123']);
+    config([
+        'site.analytics.ga_measurement_id' => 'G-TEST1234',
+        'site.analytics.gtm_container_id' => 'GTM-TEST123',
+        'services.cookieyes.script_id' => 'test-cookieyes-id',
+    ]);
     Password::shouldReceive('getUser')->andThrow(new RuntimeException('lookup failed'));
 
     // The page's own canonical tag repeats its address; what matters is that no
-    // Google tag loads there and no referrer leaves it.
+    // Google tag or CookieYes script loads there and no referrer leaves it.
     $this->get('/reset-password/some-token?email=a%40example.test')
         ->assertStatus(500)
         ->assertDontSee('googletagmanager.com', escape: false)
+        ->assertDontSee('cdn-cookieyes.com', escape: false)
+        ->assertDontSee('test-cookieyes-id', escape: false)
         ->assertDontSee('ga-page-location', escape: false)
         ->assertDontSee('a@example.test')
         ->assertDontSee('a%40example.test', escape: false)
         ->assertHeader('Referrer-Policy', 'no-referrer');
+});
+
+it('keeps analytics and cookie consent off a throttled emailed link', function () {
+    config([
+        'site.analytics.ga_measurement_id' => 'G-TEST1234',
+        'site.analytics.gtm_container_id' => 'GTM-TEST123',
+        'services.cookieyes.script_id' => 'test-cookieyes-id',
+    ]);
+    $user = User::factory()->create();
+
+    $this->get('/forgot-password')->assertOk()
+        ->assertSee('cdn-cookieyes.com/client_data/test-cookieyes-id/script.js', false);
+
+    foreach (range(1, 10) as $ignored) {
+        $this->get('/reset-password/not-the-token?email='.urlencode($user->email))->assertRedirect('/forgot-password');
+    }
+
+    $this->get('/reset-password/not-the-token?email='.urlencode($user->email))
+        ->assertTooManyRequests()
+        ->assertDontSee('cdn-cookieyes.com', escape: false)
+        ->assertDontSee('test-cookieyes-id', escape: false)
+        ->assertDontSee('googletagmanager.com', escape: false);
 });
 
 it('rate limits the emailed link and counts each reset step on its own', function () {

@@ -72,6 +72,26 @@ final class Analytics
     }
 
     /**
+     * CookieYes client id, or null when the script must not load.
+     *
+     * The emailed reset link carries its token in the path. Error pages at that
+     * address (429, 500) render the shared layout, so the third-party script
+     * must not run there with `window.location` in scope.
+     */
+    public static function cookieYesScriptId(): ?string
+    {
+        $id = config('services.cookieyes.script_id');
+
+        if (! is_string($id) || self::onCredentialPath()) {
+            return null;
+        }
+
+        $id = trim($id);
+
+        return $id === '' ? null : $id;
+    }
+
+    /**
      * The emailed password reset link carries its token in the path. It normally
      * answers with a redirect, but an error page (429, 500, 503) renders at that
      * address, so no Google tag may load there.
