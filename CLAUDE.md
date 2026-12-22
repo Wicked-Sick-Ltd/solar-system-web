@@ -1,7 +1,7 @@
 <!-- PORTFOLIO_STATE:START company=Wicked Sick hash=e8c78c23 last_sync=2026-11-19T10:05Z -->
 ## Portfolio context (auto-generated — do not edit between the markers)
 
-Repo company: **Wicked Sick**. Full inventory at `wicked-repo-inventory/PORTFOLIO_STATE.md` (canonical in Notion → Engineering Inventory).
+Repo company: **Wicked Sick**.
 
 **Secrets:** API credentials live in 1Password (Wicked Sick account), never in committed files. Map env vars to `op://vault/item/field` references in a committed `.env.op` (paths only, no secret values) and run via `op run --env-file=.env.op -- <cmd>` so secrets exist only for that process. Don't hardcode keys or commit real values.
 
@@ -15,14 +15,12 @@ Repo company: **Wicked Sick**. Full inventory at `wicked-repo-inventory/PORTFOLI
 
 **Other Wicked Sick repos:**
 - `HubSpot Order Management` — Bi-directional sync between HubSpot and order systems — scoped, not yet built.
-- `pfSense P2P Link` — Point-to-point ISP link with routed /26 block (188.213.95.128/26 over 100.66.66.0/30 transit).
-- `Self-hosted UniFi Controller` — UniFi Network Controller running on Proxmox instead of cloud.
 - `wicked-amiga/amiga-projects` — —
 - `wicked-amiga/battle-isle-remake` — —
 - `wicked-amiga/deuteros-app` — Deuteros mobile port (Godot 4) — strategy & licensing stage
 - `wicked-amiga/deuteros-parallel` — Parallel Godot port of Deuteros (1991), companion to Deuteros Resurrected
 - `wicked-amiga/supremacy-remake` — Source-derived Supremacy reconstruction, extraction tools, and original-CPU validation evidence
-- _... +122 more — see /Github/PORTFOLIO_STATE.md_
+- _... +122 more._
 <!-- PORTFOLIO_STATE:END -->
 
 # Claude Code instructions
