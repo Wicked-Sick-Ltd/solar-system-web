@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\PasswordResetLock;
 use App\Support\Seo;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,21 +33,38 @@ final class NewPasswordController extends Controller
     public function accept(Request $request, string $token): RedirectResponse
     {
         $email = $request->query('email');
-        $user = is_string($email) ? Password::getUser(['email' => $email]) : null;
-
-        if ($user === null || ! Password::tokenExists($user, $token)) {
-            // A bad link must not leave an earlier, valid link's credentials behind.
+        if (! is_string($email)) {
             $request->session()->forget(self::PENDING);
 
             return $this->invalidLink();
         }
 
-        // The emailed link is what grants reset authority. Replace the session,
-        // including its CSRF token, so a cookie copied before this request cannot
-        // use the token, and a form already open for another account cannot submit.
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-        $request->session()->put(self::PENDING, ['email' => $email, 'token' => $token]);
+        try {
+            $accepted = PasswordResetLock::try($email, function () use ($request, $email, $token): bool {
+                $user = Password::getUser(['email' => $email]);
+                if ($user === null || ! Password::tokenExists($user, $token)) {
+                    return false;
+                }
+
+                // The emailed link is what grants reset authority. Replace the session,
+                // including its CSRF token, so a cookie copied before this request cannot
+                // use the token, and a form already open for another account cannot submit.
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                $request->session()->put(self::PENDING, ['email' => $email, 'token' => $token]);
+
+                return true;
+            });
+        } catch (LockTimeoutException) {
+            return $this->invalidLink();
+        }
+
+        if ($accepted === false) {
+            // A bad link must not leave an earlier, valid link's credentials behind.
+            $request->session()->forget(self::PENDING);
+
+            return $this->invalidLink();
+        }
 
         return redirect()->route('password.edit');
     }
@@ -85,16 +104,25 @@ final class NewPasswordController extends Controller
             return to_route('password.edit')->withErrors($validator);
         }
 
-        $status = Password::reset(
-            [...$pending, 'password' => $validator->validated()['password']],
-            function (User $user, string $password): void {
-                // The model's hashed cast hashes the new password.
-                $user->forceFill(['password' => $password])->setRememberToken(Str::random(60));
-                $user->save();
-                event(new PasswordReset($user));
-                Auth::login($user);
-            },
-        );
+        try {
+            // Same account lock as issuing a link. A reset that lands between
+            // the snapshot of the current token and the insert of the next one
+            // would otherwise be undone when a failed send restores that snapshot.
+            $status = PasswordResetLock::try((string) $pending['email'], fn (): string => Password::reset(
+                [...$pending, 'password' => $validator->validated()['password']],
+                function (User $user, string $password): void {
+                    // The model's hashed cast hashes the new password.
+                    $user->forceFill(['password' => $password])->setRememberToken(Str::random(60));
+                    $user->save();
+                    event(new PasswordReset($user));
+                    Auth::login($user);
+                },
+            ));
+        } catch (LockTimeoutException) {
+            return to_route('password.edit')->withErrors([
+                'email' => __('That reset could not be completed. Please try again.'),
+            ]);
+        }
         $request->session()->forget(self::PENDING);
 
         if ($status !== Password::PASSWORD_RESET) {

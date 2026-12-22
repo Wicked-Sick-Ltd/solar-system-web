@@ -7,10 +7,11 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\MailTransport;
+use App\Support\PasswordResetLock;
 use App\Support\Seo;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -72,9 +73,7 @@ final class PasswordResetLinkController extends Controller
      */
     private function issueResetLink(string $email): void
     {
-        $lock = Cache::lock('password-reset:'.hash('sha256', strtolower($email)), 120);
-
-        $lock->block(5, function () use ($email): void {
+        PasswordResetLock::block($email, function () use ($email): void {
             $user = Password::getUser(['email' => $email]);
             if (! $user instanceof User) {
                 Password::sendResetLink(['email' => $email]);
@@ -82,20 +81,33 @@ final class PasswordResetLinkController extends Controller
                 return;
             }
 
+            [$connection, $table] = $this->tokenStore();
             $tokens = Password::broker()->getRepository();
-            if ($tokens->recentlyCreatedToken($user)) {
-                Password::sendResetLink(['email' => $email]);
+            $issued = $connection->transaction(function () use ($user, $tokens, $connection, $table): ?array {
+                // Already emailed inside the throttle window. Returning here
+                // leaves that token alone. Calling the broker again would
+                // re-check the window and, once it had passed, write a new
+                // token with no way to put this one back.
+                if ($tokens->recentlyCreatedToken($user)) {
+                    return null;
+                }
 
+                $previous = $connection->table($table)->where('email', $user->getEmailForPasswordReset())->first();
+
+                return [
+                    'plain' => $tokens->create($user),
+                    'previous' => $previous instanceof stdClass ? $previous : null,
+                ];
+            });
+
+            if ($issued === null) {
                 return;
             }
 
-            $previous = DB::table('password_reset_tokens')->where('email', $user->email)->first();
-            $plain = DB::transaction(fn (): string => $tokens->create($user));
-
             try {
-                $user->sendPasswordResetNotification($plain);
+                $user->sendPasswordResetNotification($issued['plain']);
             } catch (Throwable $e) {
-                $this->restoreOwnedToken($user, $plain, $previous instanceof stdClass ? $previous : null);
+                $this->restoreOwnedToken($user, $issued['plain'], $issued['previous']);
                 throw $e;
             }
         });
@@ -103,22 +115,44 @@ final class PasswordResetLinkController extends Controller
 
     private function restoreOwnedToken(User $user, string $plain, ?stdClass $previous): void
     {
+        [$connection, $table] = $this->tokenStore();
         $email = $user->getEmailForPasswordReset();
-        $current = DB::table('password_reset_tokens')->where('email', $email)->first();
-        if (! $current instanceof stdClass || ! is_string($current->token) || ! Hash::check($plain, $current->token)) {
-            return;
-        }
 
-        $owned = DB::table('password_reset_tokens')->where('email', $email)->where('token', $current->token);
-        if ($previous === null || ! is_string($previous->token)) {
-            $owned->delete();
+        $connection->transaction(function () use ($connection, $table, $email, $plain, $previous): void {
+            $current = $connection->table($table)->where('email', $email)->first();
+            if (! $current instanceof stdClass || ! is_string($current->token) || ! Hash::check($plain, $current->token)) {
+                return;
+            }
 
-            return;
-        }
+            $owned = $connection->table($table)->where('email', $email)->where('token', $current->token);
+            if ($previous === null || ! is_string($previous->token)) {
+                $owned->delete();
 
-        $owned->update([
-            'token' => $previous->token,
-            'created_at' => $previous->created_at,
-        ]);
+                return;
+            }
+
+            $owned->update([
+                'token' => $previous->token,
+                'created_at' => $previous->created_at,
+            ]);
+        });
+    }
+
+    /**
+     * The broker's token store, including a custom table or connection.
+     *
+     * @return array{0: ConnectionInterface, 1: string}
+     */
+    private function tokenStore(): array
+    {
+        $name = config('auth.defaults.passwords');
+        $config = config('auth.passwords.'.(is_string($name) ? $name : 'users'));
+        $table = is_array($config) ? ($config['table'] ?? 'password_reset_tokens') : 'password_reset_tokens';
+        $connection = is_array($config) ? ($config['connection'] ?? null) : null;
+
+        return [
+            DB::connection(is_string($connection) ? $connection : null),
+            is_string($table) && $table !== '' ? $table : 'password_reset_tokens',
+        ];
     }
 }
