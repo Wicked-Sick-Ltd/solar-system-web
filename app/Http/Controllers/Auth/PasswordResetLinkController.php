@@ -10,11 +10,14 @@ use App\Support\MailTransport;
 use App\Support\Seo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use RuntimeException;
+use stdClass;
 use Throwable;
 
 final class PasswordResetLinkController extends Controller
@@ -47,18 +50,7 @@ final class PasswordResetLinkController extends Controller
         }
 
         try {
-            // Hold the account row across issue-and-send. A failure rolls the
-            // token change back, so this request cannot delete a link another
-            // request already emailed, and a failed first attempt leaves no token
-            // for the broker's one-minute throttle to swallow.
-            DB::transaction(function () use ($email): void {
-                $user = Password::getUser(['email' => $email]);
-                if ($user instanceof User) {
-                    User::query()->whereKey($user->getKey())->lockForUpdate()->first();
-                }
-
-                Password::sendResetLink(['email' => $email]);
-            });
+            $this->issueResetLink($email);
         } catch (Throwable $e) {
             // Transport errors can quote the address, so only the error's class is reported.
             report(new RuntimeException('Password reset mail could not be sent: '.$e::class));
@@ -69,5 +61,64 @@ final class PasswordResetLinkController extends Controller
         return to_route('password.request')->with('status', __('If that address has an account, a link to choose a new password is on its way. The link works for :minutes minutes.', [
             'minutes' => config('auth.passwords.users.expire'),
         ]));
+    }
+
+    /**
+     * One account at a time, and the mail send stays outside any database
+     * transaction. SQLite takes a database-wide writer lock for the whole
+     * transaction, so a slow provider would block every other write. The
+     * token write itself is short. If sending fails, only this attempt's
+     * token is removed or the previous row is put back.
+     */
+    private function issueResetLink(string $email): void
+    {
+        $lock = Cache::lock('password-reset:'.hash('sha256', strtolower($email)), 120);
+
+        $lock->block(5, function () use ($email): void {
+            $user = Password::getUser(['email' => $email]);
+            if (! $user instanceof User) {
+                Password::sendResetLink(['email' => $email]);
+
+                return;
+            }
+
+            $tokens = Password::broker()->getRepository();
+            if ($tokens->recentlyCreatedToken($user)) {
+                Password::sendResetLink(['email' => $email]);
+
+                return;
+            }
+
+            $previous = DB::table('password_reset_tokens')->where('email', $user->email)->first();
+            $plain = DB::transaction(fn (): string => $tokens->create($user));
+
+            try {
+                $user->sendPasswordResetNotification($plain);
+            } catch (Throwable $e) {
+                $this->restoreOwnedToken($user, $plain, $previous instanceof stdClass ? $previous : null);
+                throw $e;
+            }
+        });
+    }
+
+    private function restoreOwnedToken(User $user, string $plain, ?stdClass $previous): void
+    {
+        $email = $user->getEmailForPasswordReset();
+        $current = DB::table('password_reset_tokens')->where('email', $email)->first();
+        if (! $current instanceof stdClass || ! is_string($current->token) || ! Hash::check($plain, $current->token)) {
+            return;
+        }
+
+        $owned = DB::table('password_reset_tokens')->where('email', $email)->where('token', $current->token);
+        if ($previous === null || ! is_string($previous->token)) {
+            $owned->delete();
+
+            return;
+        }
+
+        $owned->update([
+            'token' => $previous->token,
+            'created_at' => $previous->created_at,
+        ]);
     }
 }

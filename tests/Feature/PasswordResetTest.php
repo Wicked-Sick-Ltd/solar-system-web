@@ -130,6 +130,33 @@ it('refuses every address alike when mail would not be delivered', function (arr
     'failover that can end in the log' => [['mail.default' => 'failover']],
 ]);
 
+it('sends the reset email outside a database transaction', function () {
+    $user = User::factory()->create();
+    // The suite wraps each test in a transaction, so the token insert sits one
+    // level deeper than the mail send. The send must not share that level:
+    // on SQLite a transaction holds the writer lock until it commits.
+    $levelDuringInsert = null;
+    $levelDuringSend = null;
+    DB::listen(function (object $query) use (&$levelDuringInsert): void {
+        $sql = strtolower($query->sql);
+        if (str_contains($sql, 'insert') && str_contains($sql, 'password_reset_tokens')) {
+            $levelDuringInsert = DB::transactionLevel();
+        }
+    });
+    Notification::shouldReceive('send')->once()->andReturnUsing(function () use (&$levelDuringSend): void {
+        $levelDuringSend = DB::transactionLevel();
+    });
+
+    $this->post('/forgot-password', ['email' => $user->email])
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHas('status');
+
+    expect($levelDuringInsert)->toBeInt()
+        ->and($levelDuringSend)->toBeInt()
+        ->and($levelDuringSend)->toBeLessThan($levelDuringInsert);
+    expect(Password::broker()->getRepository()->recentlyCreatedToken($user))->toBeTrue();
+});
+
 it('keeps an already emailed reset token when sending fails', function () {
     $user = User::factory()->create();
     $kept = Password::createToken($user);
