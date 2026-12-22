@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AuthenticateSession;
 use App\Models\User;
+use App\Support\PasswordResetLock;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
@@ -202,6 +205,66 @@ it('keeps an already emailed reset token when the new token cannot be stored', f
         ->assertSessionHas('status');
 
     expect(Password::tokenExists($user, $kept))->toBeTrue();
+});
+
+it('does not replace a fresh token when the address is asked again', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    $this->post('/forgot-password', ['email' => $user->email])->assertRedirect('/forgot-password');
+    $first = DB::table('password_reset_tokens')->where('email', $user->email)->value('token');
+
+    $this->post('/forgot-password', ['email' => $user->email])
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHas('status');
+
+    expect(DB::table('password_reset_tokens')->where('email', $user->email)->value('token'))->toBe($first);
+    Notification::assertSentToTimes($user, ResetPassword::class, 1);
+});
+
+it('keeps tokens in the broker table when that table is not the default', function () {
+    Schema::create('reset_tokens_custom', function (Blueprint $table): void {
+        $table->string('email')->primary();
+        $table->string('token');
+        $table->timestamp('created_at')->nullable();
+    });
+    config([
+        'auth.passwords.users.table' => 'reset_tokens_custom',
+        'auth.passwords.users.connection' => config('database.default'),
+    ]);
+    $user = User::factory()->create();
+    $kept = Password::createToken($user);
+    DB::table('reset_tokens_custom')->where('email', $user->email)->update(['created_at' => now()->subMinutes(2)]);
+    Notification::shouldReceive('send')->once()->andThrow(new RuntimeException('550 rejected'));
+
+    $this->post('/forgot-password', ['email' => $user->email])
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHas('status');
+
+    expect(Password::tokenExists($user, $kept))->toBeTrue()
+        ->and(DB::table('password_reset_tokens')->count())->toBe(0);
+});
+
+it('holds the account lock while a reset consumes its token', function () {
+    $user = User::factory()->create(['password' => 'old-password-1234']);
+    $token = Password::createToken($user);
+    openResetLink($user, $token);
+    $held = null;
+    DB::listen(function (object $query) use (&$held, $user): void {
+        $sql = strtolower($query->sql);
+        if (str_contains($sql, 'delete') && str_contains($sql, 'password_reset_tokens')) {
+            $held = PasswordResetLock::forEmail($user->email)->get();
+        }
+    });
+
+    $this->post('/reset-password', [
+        'email' => $user->email,
+        'password' => 'new-password-1234',
+        'password_confirmation' => 'new-password-1234',
+    ])->assertRedirect('/');
+
+    expect($held)->toBeFalse();
+    expect(Hash::check('new-password-1234', $user->fresh()->password))->toBeTrue();
 });
 
 it('gives the usual answer and allows a retry when sending fails', function () {

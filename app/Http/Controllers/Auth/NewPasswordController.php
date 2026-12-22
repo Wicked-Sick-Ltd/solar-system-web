@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\PasswordResetLock;
 use App\Support\Seo;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -85,25 +87,38 @@ final class NewPasswordController extends Controller
             return to_route('password.edit')->withErrors($validator);
         }
 
-        $status = Password::reset(
-            [...$pending, 'password' => $validator->validated()['password']],
-            function (User $user, string $password): void {
-                // The model's hashed cast hashes the new password.
-                $user->forceFill(['password' => $password])->setRememberToken(Str::random(60));
-                $user->save();
-                event(new PasswordReset($user));
-                Auth::login($user);
-            },
-        );
-        $request->session()->forget(self::PENDING);
-
-        if ($status !== Password::PASSWORD_RESET) {
-            return $this->invalidLink();
+        $email = $pending['email'] ?? null;
+        if (! is_string($email)) {
+            return redirect()->route('password.request');
         }
 
-        $request->session()->regenerate();
+        // Same account lock as issuing a link, so a failed resend cannot put
+        // back a token this request has already consumed.
+        try {
+            return PasswordResetLock::forEmail($email)->block(5, function () use ($request, $pending, $validator): RedirectResponse {
+                $status = Password::reset(
+                    [...$pending, 'password' => $validator->validated()['password']],
+                    function (User $user, string $password): void {
+                        // The model's hashed cast hashes the new password.
+                        $user->forceFill(['password' => $password])->setRememberToken(Str::random(60));
+                        $user->save();
+                        event(new PasswordReset($user));
+                        Auth::login($user);
+                    },
+                );
+                $request->session()->forget(self::PENDING);
 
-        return redirect()->route('home');
+                if ($status !== Password::PASSWORD_RESET) {
+                    return $this->invalidLink();
+                }
+
+                $request->session()->regenerate();
+
+                return redirect()->route('home');
+            });
+        } catch (LockTimeoutException) {
+            return $this->invalidLink();
+        }
     }
 
     private function invalidLink(): RedirectResponse
